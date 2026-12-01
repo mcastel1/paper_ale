@@ -25,9 +25,9 @@ import graphics.vector_plot as vec
 '''
 to copy files for this figure from abacus do :
 
-INPUT_PATH="rigid_obstacle_monolithic_1"
+INPUT_PATH="rigid_obstacle_monolithic_large_propeller"
 OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_25/"
-STRIDE="10" 
+STRIDE="100" 
 cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
 mkdir -p $OUTPUT_PATH/mesh/solution/mesh_0/
@@ -76,7 +76,7 @@ plt.rcParams.update({
     "text.latex.preamble": preamble,
 })
 
-'''
+
 # define the folder where to read the data
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
@@ -85,8 +85,8 @@ mesh_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solu
 sub_mesh_1_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solution/sub_meshes/out/")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'solution_parameters.csv'))
-'''
 
+'''
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/fluid_structure_interaction/rigid_obstacle/monolithic'
 solution_path = os.path.join(path, "solution/")
@@ -94,6 +94,13 @@ mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/2d
 sub_mesh_1_path = os.path.join(mesh_path, "sub_meshes/out")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_square_shape_line.csv'))
+'''
+
+
+
+
+
+
 
 mesh_parameters = io.read_parameters_from_csv_file(os.path.join(mesh_path, 'mesh_metadata.csv'))
 mesh_0_parameters = io.read_parameters_from_csv_file(os.path.join(mesh_path, 'mesh_0/mesh_metadata.csv'))
