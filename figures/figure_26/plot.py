@@ -1,10 +1,3 @@
-'''
-this animation plots 
-    - in a first part, the mesh, by adding subsequently mesh triangles over time
-    - in a second part, a function `f` on the mesh surface, by coloring subsequent triangles of the mesh in terms of a color code corresponding to `f`
-'''
-
-
 import matplotlib
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
@@ -21,6 +14,25 @@ import graphics.utils as gr
 import list.column_labels as clab
 import preambles.utils as pre
 import system.paths as paths
+
+'''
+to copy files for this figure from abacus do :
+
+INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_1_print_mesh"
+OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
+SNAPSHOT_MIN="0"
+SNAPSHOT_MAX="100000"
+STRIDE="100" 
+cd $OUTPUT_PATH/../
+rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
+mkdir -p $OUTPUT_PATH/solution/snapshots/mesh
+
+rsync -avr mcastel1@abacus:$INPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/solution/snapshots/
+rsync -avr mcastel1@abacus:$INPUT_PATH/mesh/mesh_parameters.csv $OUTPUT_PATH
+rsync -avr mcastel1@abacus:$INPUT_PATH/solution/solution_metadata.csv $OUTPUT_PATH/solution
+rsync -avr mcastel1@abacus:$INPUT_PATH/solution/data.csv $OUTPUT_PATH/solution
+rsync -a`vr `mcastel1@abacus:$INPUT_PATH/mesh/solution/mesh_metadata.csv $OUTPUT_PATH/mesh/solution/
+'''
 
 
 # clean up the cache directory and create a new one
@@ -60,9 +72,7 @@ number_of_frames = parameters['number_of_frames_1'] + parameters['number_of_fram
 
 
 
-mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh/solution/")
-# mesh_path = os.path.join('/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/shapes/tomcat', "solution/")
-# mesh_path = os.path.join('/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/ball', "solution/")
+mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{parameters['snapshot_to_plot']}")
 
 figure_path = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), parameters['figure_name'])
