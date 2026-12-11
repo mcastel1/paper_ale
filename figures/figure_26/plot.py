@@ -10,6 +10,7 @@ import warnings
 
 import graphics.animation as ani
 import input_output.utils as io
+import graphics.vector_plot as vec
 import graphics.utils as gr
 import list.column_labels as clab
 import preambles.utils as pre
@@ -94,9 +95,17 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
 # create axes
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
 
+v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
+                                parameters['v_colorbar_position'][1],
+                                parameters['v_colorbar_size'][0],
+                                parameters['v_colorbar_size'][1]])
+
+v_colorbar = None
 
 
 def plot_snapshot(n, fig, azimuth_altitude):
+
+    global v_colorbar
 
     mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n}")
 
@@ -112,6 +121,15 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
 
+
+    X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
+        data_v,
+        [min_max[0][0], min_max[1][0], min_max[2][0]],
+        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+        parameters['n_bins_v']
+    )
+
+    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
 
     '''
@@ -230,7 +248,26 @@ def plot_snapshot(n, fig, azimuth_altitude):
                  zorder=1)
 
 
+    # plot velocity of fluid
+    vec.plot_3d_vector_field(ax, [X, Y, Z], [V_x, V_y, V_z],
+                             parameters['shaft_length'],
+                             parameters['head_over_shaft_length'],
+                             parameters['arrow_head_angle'],
+                             parameters['arrow_line_width'],
+                             color='color_from_map',
+                             threshold_arrow_length=parameters['threshold_arrow_length'])
 
+    if v_colorbar is None:
+
+        # first frame: create with real data, axis already positioned by ProPlot
+        v_colorbar, _ = gr.cb.make_colorbar(fig, grid_norm_v, norm_v_min_max[0], norm_v_min_max[1],
+                        parameters['v_colorbar_position'], parameters['v_colorbar_size'],
+                        label_pad=parameters['colorbar_label_offset'],
+                        label=parameters['v_colorbar_axis_label'],
+                        font_size=parameters['color_map_font_size'],
+                        tick_label_offset=parameters['v_colorbar_tick_label_offset'],
+                        axis=v_colorbar_axis
+                        )
 
     gr.plot_3d_axes(ax, 
                     [min_max[0][0], min_max[1][0], min_max[2][0]], 
