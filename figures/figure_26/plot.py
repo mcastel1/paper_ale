@@ -10,6 +10,7 @@ import warnings
 
 import graphics.animation as ani
 import input_output.utils as io
+import graphics.vector_plot as vec
 import graphics.utils as gr
 import list.column_labels as clab
 import preambles.utils as pre
@@ -46,7 +47,9 @@ cache_dir = os.path.expanduser("~/.matplotlib/tex.cache")
 shutil.rmtree(cache_dir, ignore_errors=True)
 os.makedirs(cache_dir, exist_ok=True)
 
-matplotlib.use("Agg")  
+
+
+
 warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=UserWarning)
 
 parameters = io.read_parameters_from_csv_file(
@@ -55,6 +58,11 @@ parameters = io.read_parameters_from_csv_file(
 mesh_parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh_parameters.csv")
 )
+
+if parameters['interactive']:
+    matplotlib.use("macosx")   # or "QtAgg" / "TkAgg"
+else:
+    matplotlib.use("Agg")
 
 preamble = pre.figure_preamble([
             paths.definitions_path, 
@@ -94,9 +102,17 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
 # create axes
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
 
+v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
+                                parameters['v_colorbar_position'][1],
+                                parameters['v_colorbar_size'][0],
+                                parameters['v_colorbar_size'][1]])
+
+v_colorbar = None
 
 
 def plot_snapshot(n, fig, azimuth_altitude):
+
+    global v_colorbar
 
     mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n}")
 
@@ -112,6 +128,15 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
 
+
+    X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
+        data_v,
+        [min_max[0][0], min_max[1][0], min_max[2][0]],
+        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+        parameters['n_bins_v']
+    )
+
+    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
 
     '''
@@ -230,7 +255,26 @@ def plot_snapshot(n, fig, azimuth_altitude):
                  zorder=1)
 
 
+    # plot velocity of fluid
+    vec.plot_3d_vector_field(ax, [X, Y, Z], [V_x, V_y, V_z],
+                             parameters['shaft_length'],
+                             parameters['head_over_shaft_length'],
+                             parameters['arrow_head_angle'],
+                             parameters['arrow_line_width'],
+                             color='color_from_map',
+                             threshold_arrow_length=parameters['threshold_arrow_length'])
 
+    if v_colorbar is None:
+
+        # first frame: create with real data, axis already positioned by ProPlot
+        v_colorbar, _ = gr.cb.make_colorbar(fig, grid_norm_v, norm_v_min_max[0], norm_v_min_max[1],
+                        parameters['v_colorbar_position'], parameters['v_colorbar_size'],
+                        label_pad=parameters['colorbar_label_offset'],
+                        label=parameters['v_colorbar_axis_label'],
+                        font_size=parameters['color_map_font_size'],
+                        tick_label_offset=parameters['v_colorbar_tick_label_offset'],
+                        axis=v_colorbar_axis
+                        )
 
     gr.plot_3d_axes(ax, 
                     [min_max[0][0], min_max[1][0], min_max[2][0]], 
@@ -251,12 +295,16 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     ani.add_element(triangles_to_plot, data_triangles)
 
- 
-
-    
 
 plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
-plt.savefig(figure_path + "_large.pdf")
-os.system(
-    f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
-)
+
+if parameters['interactive']:
+    plt.show()
+else:
+    plt.savefig(figure_path + "_large.pdf")
+    os.system(
+        f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
+    )
+    
+
+
