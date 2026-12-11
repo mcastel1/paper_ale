@@ -25,13 +25,19 @@ SNAPSHOT_MAX="100000"
 STRIDE="100" 
 cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
-mkdir -p $OUTPUT_PATH/solution/snapshots/mesh
+mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
+
+./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'v_n_*' 'def_v_n_*' 'u_n_*' 'u_dot_n_*'  'sigma_n_*' 'def_sigma_n_*' 'theta_n_*' 'omega_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
+
+mv $OUTPUT_PATH/$INPUT_PATH/solution $OUTPUT_PATH/
+cp -r $OUTPUT_PATH/$INPUT_PATH/solution/snapshots/csv $OUTPUT_PATH/solution/snapshots/
+rm -rf $OUTPUT_PATH/$INPUT_PATH/
 
 rsync -avr mcastel1@abacus:$INPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/solution/snapshots/
 rsync -avr mcastel1@abacus:$INPUT_PATH/mesh/mesh_parameters.csv $OUTPUT_PATH
 rsync -avr mcastel1@abacus:$INPUT_PATH/solution/solution_metadata.csv $OUTPUT_PATH/solution
 rsync -avr mcastel1@abacus:$INPUT_PATH/solution/data.csv $OUTPUT_PATH/solution
-rsync -a`vr `mcastel1@abacus:$INPUT_PATH/mesh/solution/mesh_metadata.csv $OUTPUT_PATH/mesh/solution/
+rsync -avr mcastel1@abacus:$INPUT_PATH/mesh/solution/mesh_metadata.csv $OUTPUT_PATH/mesh/solution/
 '''
 
 
@@ -68,110 +74,14 @@ plt.rcParams.update({
 })
 
 
-number_of_frames = parameters['number_of_frames_1'] + parameters['number_of_frames_2']
+# number_of_frames = parameters['number_of_frames_1'] + parameters['number_of_frames_2']
 
-
-
-mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{parameters['snapshot_to_plot']}")
+# 1. read data from local folder 
+path = os.path.dirname( os.path.abspath(__file__))
+solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
 
 figure_path = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), parameters['figure_name'])
-
-
-# labels of columns to read
-data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
-
-
-# load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
-data_triangles = pd.read_csv(os.path.join(mesh_path, "triangles.csv"))
-
-min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
-
-print(f'L = {[min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]]}')
-
-# function to be plotted on the 3d surface with color code
-def f(x, y, z):
-    return np.sqrt(y**2 + z**2) * np.cos(2.0*np.pi*x/(min_max[0][1] - min_max[0][0])) 
-
-'''
-triangle_coordinates = [
-                        [[p_1_triangle_0_x, p_1_triangle_0_y, p_1_triangle_0_z], ..., [p_3_triangle_0_x, p_3_triangle_0_y, p_3_triangle_0_z]],
-                        [[p_1_triangle_1_x, p_1_triangle_1_y, p_1_triangle_1_z], ..., [p_3_triangle_1_x, p_3_triangle_1_y, p_3_triangle_1_z]],
-                        ...
-                        ]
-
-
-'''
-triangle_coordinates = []
-for i in range(len(data_triangles)):
-    
-    p_1_tag = data_triangles['p_1'][i]
-    p_2_tag = data_triangles['p_2'][i]
-    p_3_tag = data_triangles['p_3'][i]
-
-    triangle_coordinates.append([
-        [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
-        [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
-        [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
-        ])
-
-triangle_coordinates = np.array(triangle_coordinates)
-
-
-# list of centroids of the triangles
-centroids = triangle_coordinates.mean(axis=1)          # (N, 3)
-# live of values of `f` computed on each centroid
-grid_f_values = f(centroids[:, 0], centroids[:, 1], centroids[:, 2])  # (N,)
-# norm used for the colorbar, which sets the color to be assigned to each face
-norm_f_values = plt.Normalize(vmin=grid_f_values.min(), vmax=grid_f_values.max())
-# the color map
-# cmap = plt.get_cmap('viridis')
-
-
-
-
-# the 6 edges of a tet, as index pairs into the 4 vertices
-edge_pairs = [(0,1),(0,2),(1,2)]
-
-'''
-start = [
-    [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
-    [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
-    ....
-]
-end = [
-    [p_edge_0_end_x, p_edge_0_end_y, p_edge_0_end_z],
-    [p_edge_1_end_x, p_edge_1_end_y, p_edge_1_end_z],
-    ....
-]
-'''
-
-start = []
-end = []
-for tri in triangle_coordinates:        # tet is (4,3)
-    for a, b in edge_pairs:
-        start.append(tri[a])
-        end.append(tri[b])
-
-start = np.array(start)                  # (6N, 3)
-end   = np.array(end)
-
-'''
-edge_data_frame contains all the edges obtained from `triangle_coordinates` and it has the structure
-
-    p_start_edge_0_x,p_start_edge_0_y,p_start_edge_0_z,p_end_edge_0_x,p_end_edge_0_y,p_end_edge_0_z,
-    p_start_edge_1_x,p_start_edge_1_y,p_start_edge_1_z,p_end_edge_1_x,p_end_edge_1_y,p_end_edge_1_z,
-    ...
-'''
-edge_data_frame = pd.DataFrame({
-    clab.label_start_x_column: start[:, 0],
-    clab.label_start_y_column: start[:, 1],
-    clab.label_start_z_column: start[:, 2],
-    clab.label_end_x_column:   end[:, 0],
-    clab.label_end_y_column:   end[:, 1],
-    clab.label_end_z_column:   end[:, 2],
-})
-
 
 fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   left=parameters['figure_margin'][0][0],
@@ -181,29 +91,113 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   wspace=parameters['wspace'],
                   hspace=parameters['hspace'])
 
-
-
 # create axes
-# 3d axes
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
 
-colorbar_axis = fig.add_axes([parameters['colorbar_position'][0],
-                                    parameters['colorbar_position'][1],
-                                    parameters['colorbar_size'][0],
-                                    parameters['colorbar_size'][1]])
-
-all_triangles = [i for i in range(len(data_triangles))]
-
-# triangles_to_plot=[i for i in range(len(data_triangles))]
-triangles_to_plot = []
-
-colorbar = None
 
 
 def plot_snapshot(n, fig, azimuth_altitude):
 
-    global triangles_to_plot, colorbar
+    mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n}")
 
+    # labels of columns to read
+    data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
+
+    # load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
+    data_triangles = pd.read_csv(os.path.join(mesh_path, "triangles.csv"))
+
+    data_v = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/def_v_n_{n}.csv'))
+    # select from data_v_raw only data which belong to box_volume_id
+    data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
+
+    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
+
+
+
+    '''
+    triangle_coordinates = [
+                            [[p_1_triangle_0_x, p_1_triangle_0_y, p_1_triangle_0_z], ..., [p_3_triangle_0_x, p_3_triangle_0_y, p_3_triangle_0_z]],
+                            [[p_1_triangle_1_x, p_1_triangle_1_y, p_1_triangle_1_z], ..., [p_3_triangle_1_x, p_3_triangle_1_y, p_3_triangle_1_z]],
+                            ...
+                            ]
+    '''
+    triangle_coordinates = []
+    for i in range(len(data_triangles)):
+        
+        p_1_tag = data_triangles['p_1'][i]
+        p_2_tag = data_triangles['p_2'][i]
+        p_3_tag = data_triangles['p_3'][i]
+
+        triangle_coordinates.append([
+            [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
+            [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
+            [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
+            ])
+
+    triangle_coordinates = np.array(triangle_coordinates)
+
+
+
+    # the 6 edges of a tet, as index pairs into the 4 vertices
+    edge_pairs = [(0,1),(0,2),(1,2)]
+
+    '''
+    start = [
+        [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
+        [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
+        ....
+    ]
+    end = [
+        [p_edge_0_end_x, p_edge_0_end_y, p_edge_0_end_z],
+        [p_edge_1_end_x, p_edge_1_end_y, p_edge_1_end_z],
+        ....
+    ]
+    '''
+
+    start = []
+    end = []
+    for tri in triangle_coordinates:        # tet is (4,3)
+        for a, b in edge_pairs:
+            start.append(tri[a])
+            end.append(tri[b])
+
+    start = np.array(start)                  # (6N, 3)
+    end   = np.array(end)
+
+    '''
+    edge_data_frame contains all the edges obtained from `triangle_coordinates` and it has the structure
+
+        p_start_edge_0_x,p_start_edge_0_y,p_start_edge_0_z,p_end_edge_0_x,p_end_edge_0_y,p_end_edge_0_z,
+        p_start_edge_1_x,p_start_edge_1_y,p_start_edge_1_z,p_end_edge_1_x,p_end_edge_1_y,p_end_edge_1_z,
+        ...
+    '''
+    edge_data_frame = pd.DataFrame({
+        clab.label_start_x_column: start[:, 0],
+        clab.label_start_y_column: start[:, 1],
+        clab.label_start_z_column: start[:, 2],
+        clab.label_end_x_column:   end[:, 0],
+        clab.label_end_y_column:   end[:, 1],
+        clab.label_end_z_column:   end[:, 2],
+    })
+
+
+    '''
+    `all_triangles` is a list containing all triangles in `data_triangles`
+    '''
+    all_triangles = [i for i in range(len(data_triangles))]
+
+    '''
+    `surface_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['surface_surface_id']
+    '''
+    surface_triangles = []
+    for i in range(len(data_triangles)):
+
+        if data_triangles['tag'][i] == mesh_parameters['surface_surface_id']:
+            
+            surface_triangles.append(i)
+
+    # triangles_to_plot=[i for i in range(len(data_triangles))]
+    triangles_to_plot = []
 
     # =============
     # mesh plot
@@ -216,41 +210,19 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ax.set_axis_off()
     ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
 
-    if colorbar is None: 
 
-        gr.cb.make_colorbar(fig, grid_f_values, np.min(grid_f_values), np.max(grid_f_values),
-                    position=parameters['colorbar_position'], 
-                    size=parameters['colorbar_size'],
-                    label_pad=parameters['colorbar_axis_label_offset'],
-                    label=parameters['colorbar_axis_label'],
-                    font_size=parameters['colorbar_font_size'],
-                    tick_label_offset=parameters['colorbar_tick_label_offset'],
-                    tick_length=parameters['colorbar_tick_length'],
-                    line_width=parameters['colorbar_line_width'],
-                    axis=colorbar_axis
-        )
+    # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
+    # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
+    edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
 
-    if n < parameters['number_of_frames_1']:
-
-        # construct the list of rows to pick into `edge_data_frame` by converting `triangles_to_plot` into the format of `edge_data_frame` (fill in 6 consecutive entries in edge_data_frame and select blocks of 6 consecutive entries according to `triangles_to_plot`)
-        edge_rows = [3 * t + k for t in triangles_to_plot for k in range(3)]
-
-    else:
-
-
-        # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
-        edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
-
-        # build a list of `faces` from `triangles` to plot -> I will draw colors on triangles which correspond to `triangles to plot`
-        faces = triangle_coordinates[triangles_to_plot]        # (M, 3, 3)
-        colors = gr.cb.color_map_type(norm_f_values(grid_f_values[triangles_to_plot]))
-        poly = Poly3DCollection(faces, 
-                                facecolors=colors,
-                                edgecolors='black',   
-                                linewidths=parameters['mesh_line_width'],                    
-                                alpha=parameters['alpha_faces'], 
-                                zorder=0)
-        ax.add_collection3d(poly)
+    # build a list of `faces` from `triangles` to plot -> I will draw colors on triangles which correspond to `triangles to plot`
+    faces = triangle_coordinates[triangles_to_plot]        # (M, 3, 3)
+    poly = Poly3DCollection(faces, 
+                            edgecolors='black',   
+                            linewidths=parameters['mesh_line_width'],                    
+                            alpha=parameters['alpha_faces'], 
+                            zorder=0)
+    ax.add_collection3d(poly)
 
 
     # plot the mesh 
@@ -279,73 +251,11 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     ani.add_element(triangles_to_plot, data_triangles)
 
-    # # update `triangles_to_plot`
-    # if len(triangles_to_plot) > 1:
+ 
 
-    #     match = pd.Series(False, index=data_triangles.index)
+    
 
-    #     for i in range(len(triangles_to_plot)):
-
-    #         plotted_triangle = data_triangles.iloc[triangles_to_plot[i]]
-
-    #         '''
-    #         tags of the vertices in the last triangle in `triangles_to_plot`
-    #         '''
-    #         p_1_vertex = plotted_triangle[['p_1']].values[0]
-    #         p_2_vertex = plotted_triangle[['p_2']].values[0]
-    #         p_3_vertex = plotted_triangle[['p_3']].values[0]
-
-    #         '''
-    #         find other tetrahedra that have `p_1_vertex` or ... `p_4_vertex` equal to either `p_1` or `p_2` or `p_3` or `p_4`: match[i] = True if the i-th tetrahedron contains either of these, and False otherwise
-    #         '''
-    #         match = match | ( 
-
-    #             data_triangles['p_1'].eq(p_1_vertex) 
-    #             | data_triangles['p_1'].eq(p_2_vertex)
-    #             | data_triangles['p_1'].eq(p_3_vertex)
-
-    #             | data_triangles['p_2'].eq(p_1_vertex)
-    #             | data_triangles['p_2'].eq(p_2_vertex)
-    #             | data_triangles['p_2'].eq(p_3_vertex)
-
-    #             | data_triangles['p_3'].eq(p_1_vertex)
-    #             | data_triangles['p_3'].eq(p_2_vertex)
-    #             | data_triangles['p_3'].eq(p_3_vertex)
-
-    #             )
-
-    #     # don't reuse rows already in the path
-    #     match.iloc[triangles_to_plot] = False
-
-    # else: 
-
-    #     match = np.bool_(False)
-
-
-    # if match.any():
-
-    #     next_triangle = []
-    #     for i in range(len(match)):
-    #         if match[i]:
-    #             next_triangle.append(i)
-
-    # else:
-    #     # match contains no Trues -> the search algorithm is stuch -> look for a new "connected component" by picking a new tetrahedron not in `tetrahedra_to_plot`
-    #     remaining_triangles = [i for i in range(len(data_triangles)) if i not in triangles_to_plot]
-    #     next_triangle = remaining_triangles[-1] if remaining_triangles else None
-
-    # if next_triangle != None:
-    #     triangles_to_plot.append(next_triangle)
-    #     # flatten `triangles_to_plot`
-    #     triangles_to_plot = list(more_itertools.collapse(triangles_to_plot))
-
-    #     pass
-
-        
-
-
-
-plot_snapshot(parameters['number_of_frames_2'], fig, [120, 45])
+plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
 plt.savefig(figure_path + "_large.pdf")
 os.system(
     f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
