@@ -79,10 +79,8 @@ figure_path = os.path.join(os.path.dirname(
 
 
 # labels of columns to read
-data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('tag')
+data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
 
-# scale the coordinates of `data_vertices` so they are expressed in units of \met
-data_vertices[[':0', ':1', ':2']] *= parameters['length_conversion_factor']
 
 # load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
 data_triangles = pd.read_csv(os.path.join(mesh_path, "triangles.csv"))
