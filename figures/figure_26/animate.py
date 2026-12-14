@@ -8,23 +8,19 @@ import plot
 
 
 animation_duration_in_sec = (
-    len(plot.data_triangles) / plot.parameters['frame_stride']) / plot.parameters['frames_per_second']
+        plot.number_of_frames / plot.parameters['frame_stride']) / plot.parameters['frames_per_second']
 animation_path = os.path.join(os.path.dirname(os.path.abspath(
     __file__)), 'animation_' + plot.parameters['figure_name'] + '.mp4')
 
 
 print(
-    f"number of frames: {len(plot.data_triangles) - len(plot.triangles_to_plot)} \n frames per second: {plot.parameters['frames_per_second']} \n animation duration : {animation_duration_in_sec} [s]\n frame stride = {plot.parameters['frame_stride']}\n number of frames to draw ~ {int(plot.number_of_frames/plot.parameters['frame_stride'])}",
+    f"number of frames: {plot.number_of_frames} \n frames per second: {plot.parameters['frames_per_second']} \n animation duration : {animation_duration_in_sec} [s]\n frame stride = {plot.parameters['frame_stride']}\n number of frames to draw ~ {int(plot.number_of_frames/plot.parameters['frame_stride'])}",
     flush=True)
 
 
 Writer = ani.writers['ffmpeg']
 writer = Writer(fps=plot.parameters['frames_per_second'], metadata=dict(
     artist='Michele'), bitrate=(int)(plot.parameters['bit_rate']))
-
-
-def init_animation():
-    plot.triangles_to_plot = []
 
 
 def update_animation(n):
@@ -42,11 +38,9 @@ def update_animation(n):
     # plot.gr.delete_all_axes(plot.fig)
 
     text.clear_labels_with_patterns(
-        plot.fig, ["\second", "\msecond", "\minute", "\hour", "\pas"])
+        plot.fig, ["\\second", "\\msecond", "\\minute", "\\hour", "\\pas"])
 
-    plot.plot_snapshot(n, plot.fig, gr.azimuth_altitude(n, plot.number_of_frames, 
-                                                     [plot.parameters['azimuth_min'], plot.parameters['azimuth_max']],
-                                                     [plot.parameters['altitude_min'], plot.parameters['altitude_max']]))
+    plot.plot_snapshot(n, plot.fig, [plot.parameters['azimuth'], plot.parameters['altitude']])
 
     # Stop timer
     end_time = time.time()
@@ -60,8 +54,8 @@ plot.triangles_to_plot = []
 animation = ani.FuncAnimation(
     fig=plot.fig,
     func=update_animation,
-    init_func=init_animation,
-    frames=range(0, plot.number_of_frames), 
+    frames=range(plot.snapshot_min, plot.snapshot_max,
+                 plot.parameters['frame_stride']),
     interval=30
 )
 

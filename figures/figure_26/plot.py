@@ -8,6 +8,7 @@ import ultraplot as pplt
 import shutil
 import warnings
 
+import calculus.utils as cal
 import graphics.animation as ani
 import input_output.utils as io
 import graphics.vector_plot as vec
@@ -84,7 +85,6 @@ plt.rcParams.update({
 })
 
 
-# number_of_frames = parameters['number_of_frames_1'] + parameters['number_of_frames_2']
 
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
@@ -109,6 +109,18 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   hspace=parameters['hspace'])
 
 snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_path)
+number_of_frames = snapshot_max - snapshot_min + 1
+
+if parameters['mode'] == 'animation':
+    # I am plotting the animation -> select min and max as the global min and max across files
+
+    # v
+    norm_v_min_max = cal.min_max_interpolated_3d_vector_field(snapshot_min,
+                                          snapshot_max, parameters['frame_stride'],
+                                          snapshot_path, 'def_v_n_',
+                                          parameters['n_bins_v'],
+                                          [mesh_parameters['r'], mesh_parameters['L']]
+                                          )
 
 
 # create axes
@@ -311,16 +323,20 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
 
-# plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
-plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
 
-if parameters['interactive']:
-    plt.show()
-else:
-    plt.savefig(figure_path + "_large.pdf")
-    os.system(
-        f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
-    )
+if parameters['mode'] == 'figure':
+
+    # plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
+    plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
+
+
+    if parameters['interactive']:
+        plt.show()
+    else:
+        plt.savefig(figure_path + "_large.pdf")
+        os.system(
+            f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
+        )
     
 
 

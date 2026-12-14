@@ -6,7 +6,6 @@ import os
 import numpy as np
 import pandas as pd
 import ultraplot as pplt
-import time
 import warnings
 
 import calculus.utils as cal
@@ -131,7 +130,7 @@ if parameters['mode'] == 'animation':
                  ))
 
     # v
-    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+    norm_v_min_max = cal.min_max_interpolated_2d_vector_field(snapshot_min,
                                           snapshot_max, parameters['frame_stride'],
                                           os.path.join(
                                               solution_path + 'snapshots/csv'), 'def_v_n_',
@@ -226,7 +225,6 @@ def plot_snapshot(fig, n_file, snapshot_label):
     # mesh + sigma subplot for deformation with u_n
     # =============
 
-    start_time = time.time()
 
 
     ax = fig.axes[0]  # Use the existing axis
