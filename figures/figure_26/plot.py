@@ -132,11 +132,18 @@ v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
                                 parameters['v_colorbar_size'][1]])
 
 v_colorbar = None
-
+# initialize to `None` quantitites needed to plot the mesh
+tetrahedron_edge_data_frame = None
+surface_tetrahedron_edge_rows = None
+box_tetrahedron_edge_rows = None
+surface_tetrahedra = None
+box_tetrahedra = None
 
 def plot_snapshot(n, fig, azimuth_altitude):
 
-    global v_colorbar
+    global v_colorbar, tetrahedron_edge_data_frame, surface_tetrahedron_edge_rows, box_tetrahedron_edge_rows, surface_tetrahedra, box_tetrahedra
+
+
 
     mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n}")
 
@@ -148,25 +155,6 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     # load the data on the tetrahedra of the mesh: each tetrahedron is a list of four vertex labels, labelled as in `data_vertices`: these vertices delimit the tetrahedron
     data_tetrahedra = pd.read_csv(os.path.join(mesh_path, "tetrahedra.csv"))
-
-    print(f'data tetrahedra = {data_tetrahedra}')
-
-    data_v = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/def_v_n_{n}.csv'))
-    # select from data_v_raw only data which belong to box_volume_id
-    data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
-
-    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
-
-
-    X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
-        data_v,
-        [min_max[0][0], min_max[1][0], min_max[2][0]],
-        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
-        parameters['n_bins_v']
-    )
-
-    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
-
 
     '''
     triangle_coordinates = [
@@ -240,7 +228,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
     triangle_end   = np.array(triangle_end)
 
     '''
-    generate `edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
+    generate `triangle_edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
 
         p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
         p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
@@ -325,6 +313,45 @@ def plot_snapshot(n, fig, azimuth_altitude):
         '''
 
 
+    '''
+    `surface_tetrahedra` is a list containing  tetrahedra in `data_tetrahedra` which have tag = mesh_parameters['surface_volume_id']
+    `box_tetrahedra` is a list containing  tetrahedra in `data_tetrahedra` which have tag = mesh_parameters['box_volume_id']
+    '''
+    surface_tetrahedra = []
+    box_tetrahedra = []
+    for i in range(len(data_tetrahedra)):
+
+        if data_tetrahedra['tag'][i] == mesh_parameters['surface_volume_id']:
+            
+            surface_tetrahedra.append(i)
+
+        
+        if data_tetrahedra['tag'][i] == mesh_parameters['box_volume_id']:
+            
+            box_tetrahedra.append(i)
+            
+
+
+
+    data_v = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/def_v_n_{n}.csv'))
+    # select from data_v_raw only data which belong to box_volume_id
+    data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
+
+    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
+
+
+    X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
+        data_v,
+        [min_max[0][0], min_max[1][0], min_max[2][0]],
+        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+        parameters['n_bins_v']
+    )
+
+    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
+
+
+ 
+
     # =============
     # mesh plot
     # =============
@@ -344,16 +371,25 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
     # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
-    surface_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
-    # box_edge_rows = [3 * t + k for t in box_triangles for k in range(3)]
+    # surface_triangle_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
+
+    surface_tetrahedron_edge_rows = [6 * t + k for t in surface_tetrahedra for k in range(6)]
+    box_tetrahedron_edge_rows = [6 * t + k for t in box_tetrahedra for k in range(6)]
 
 
 
 
-    # plot the surface mesh 
-    gr.plot_mesh(ax, triangle_edge_data_frame.iloc[surface_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
-    # plot the box mesh 
+    # plot the triangle mesh of surface  
+    # gr.plot_mesh(ax, triangle_edge_data_frame.iloc[surface_triangle_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
+
+    # plot the triangle mesh of box  
     # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
+
+    # plot the tetrahedron mesh of surface  
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame.iloc[surface_tetrahedron_edge_rows], parameters['mesh_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
+
+    # plot the tetrahedron mesh of box  
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame.iloc[box_tetrahedron_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
 
     # plot velocity of fluid
