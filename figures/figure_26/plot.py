@@ -60,6 +60,7 @@ mesh_parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh_parameters.csv")
 )
 
+
 if parameters['interactive']:
     matplotlib.use("macosx")   # or "QtAgg" / "TkAgg"
 else:
@@ -89,6 +90,12 @@ plt.rcParams.update({
 path = os.path.dirname( os.path.abspath(__file__))
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
+solution_parameters = io.read_parameters_from_csv_file(os.path.join(solution_path, 'solution_metadata.csv'))
+
+if parameters['frame_stride'] % solution_parameters['print_out_stride'] != 0:
+    
+    raise RuntimeError(f'Error: Animation frame stride is not a multiple of print out stride ! \n animation frame stride = {parameters["frame_stride"]} \n print out stride = {solution_parameters["print_out_stride"]} \nAborting...')
+
 
 figure_path = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), parameters['figure_name'])
