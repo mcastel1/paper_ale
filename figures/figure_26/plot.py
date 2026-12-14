@@ -15,6 +15,7 @@ import graphics.utils as gr
 import list.column_labels as clab
 import preambles.utils as pre
 import system.paths as paths
+import system.utils as sys_utils
 
 '''
 to copy files for this figure from abacus do :
@@ -28,7 +29,7 @@ cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
 mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
 
-./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'v_n_*' 'def_v_n_*' 'u_n_*' 'u_dot_n_*'  'sigma_n_*' 'def_sigma_n_*' 'theta_n_*' 'omega_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
+./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'v_n_*' 'def_v_n_*' 'u_n_*' 'u_dot_n_*'  'sigma_n_*' 'def_sigma_n_*' 'theta_n_*' 'omega_n_*' 'line_mesh_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
 
 mv $OUTPUT_PATH/$INPUT_PATH/solution $OUTPUT_PATH/
 cp -r $OUTPUT_PATH/$INPUT_PATH/solution/snapshots/csv $OUTPUT_PATH/solution/snapshots/
@@ -87,6 +88,7 @@ plt.rcParams.update({
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
+snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 
 figure_path = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), parameters['figure_name'])
@@ -98,6 +100,9 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   top=parameters['figure_margin'][1][0],
                   wspace=parameters['wspace'],
                   hspace=parameters['hspace'])
+
+snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_path)
+
 
 # create axes
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
@@ -213,13 +218,22 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     '''
     `surface_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['surface_surface_id']
+    `box_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['box_surface_id']
     '''
     surface_triangles = []
+    box_triangles = []
     for i in range(len(data_triangles)):
 
         if data_triangles['tag'][i] == mesh_parameters['surface_surface_id']:
             
             surface_triangles.append(i)
+
+        elif (data_triangles['tag'][i] == mesh_parameters['boundary_le_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ri_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_to_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_bo_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_fr_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ba_id']):
+            
+            box_triangles.append(i)
+
+
+
 
     # triangles_to_plot=[i for i in range(len(data_triangles))]
     triangles_to_plot = []
@@ -238,21 +252,16 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
     # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
-    edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
-
-    # build a list of `faces` from `triangles` to plot -> I will draw colors on triangles which correspond to `triangles to plot`
-    faces = triangle_coordinates[triangles_to_plot]        # (M, 3, 3)
-    poly = Poly3DCollection(faces, 
-                            edgecolors='black',   
-                            linewidths=parameters['mesh_line_width'],                    
-                            alpha=parameters['alpha_faces'], 
-                            zorder=0)
-    ax.add_collection3d(poly)
+    surface_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
+    box_edge_rows = [3 * t + k for t in box_triangles for k in range(3)]
 
 
-    # plot the mesh 
-    gr.plot_mesh(ax, edge_data_frame.iloc[edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], 
-                 zorder=1)
+
+
+    # plot the surface mesh 
+    gr.plot_mesh(ax, edge_data_frame.iloc[surface_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
+    # plot the box mesh 
+    # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
 
     # plot velocity of fluid
@@ -293,10 +302,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
                     plot_label_font_size=parameters['plot_label_font_size'])
     
 
-    ani.add_element(triangles_to_plot, data_triangles)
 
 
-plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
+# plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
+plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
 
 if parameters['interactive']:
     plt.show()
