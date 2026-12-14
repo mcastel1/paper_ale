@@ -47,10 +47,6 @@ def update_animation(n):
     print(f"... done in {end_time - start_time:.2f} s", flush=True)
 
 
-
-
-plot.triangles_to_plot = []     
-
 animation = ani.FuncAnimation(
     fig=plot.fig,
     func=update_animation,

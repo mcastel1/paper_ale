@@ -9,7 +9,7 @@ import shutil
 import warnings
 
 import calculus.utils as cal
-import graphics.animation as ani
+import constants.utils as const
 import input_output.utils as io
 import graphics.vector_plot as vec
 import graphics.utils as gr
@@ -146,6 +146,11 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
     data_triangles = pd.read_csv(os.path.join(mesh_path, "triangles.csv"))
 
+    # load the data on the tetrahedra of the mesh: each tetrahedron is a list of four vertex labels, labelled as in `data_vertices`: these vertices delimit the tetrahedron
+    data_tetrahedra = pd.read_csv(os.path.join(mesh_path, "tetrahedra.csv"))
+
+    print(f'data tetrahedra = {data_tetrahedra}')
+
     data_v = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/def_v_n_{n}.csv'))
     # select from data_v_raw only data which belong to box_volume_id
     data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
@@ -185,12 +190,33 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     triangle_coordinates = np.array(triangle_coordinates)
 
+    '''
+    tetrahedra_coordinates = [
+                            [[p_1_tetrahedron_0_x, p_1_tetrahedron_0_y, p_1_tetrahedron_0_z], ..., [p_4_tetrahedron_0_x, p_4_tetrahedron_0_y, p_4_tetrahedron_0_z]],
+                            [[p_1_tetrahedron_1_x, p_1_tetrahedron_1_y, p_1_tetrahedron_1_z], ..., [p_4_tetrahedron_1_x, p_4_tetrahedron_1_y, p_4_tetrahedron_1_z]],
+                            ...
+                            ]
+    '''
+    tetrahedra_coordinates = []
+    for i in range(len(data_tetrahedra)):
+        
+        p_1_tag = data_tetrahedra['p_1'][i]
+        p_2_tag = data_tetrahedra['p_2'][i]
+        p_3_tag = data_tetrahedra['p_3'][i]
+        p_4_tag = data_tetrahedra['p_4'][i]
 
+        tetrahedra_coordinates.append([
+            [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
+            [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
+            [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
+            [data_vertices[':0'][p_4_tag], data_vertices[':1'][p_4_tag], data_vertices[':2'][p_4_tag]]
+            ])
 
-    # the 6 edges of a tet, as index pairs into the 4 vertices
-    edge_pairs = [(0,1),(0,2),(1,2)]
+    tetrahedra_coordinates = np.array(tetrahedra_coordinates)
 
     '''
+    generate `triangle_start` and `triangle_end`
+
     start = [
         [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
         [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
@@ -203,59 +229,57 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ]
     '''
 
-    start = []
-    end = []
-    for tri in triangle_coordinates:        # tet is (4,3)
-        for a, b in edge_pairs:
-            start.append(tri[a])
-            end.append(tri[b])
+    triangle_start = []
+    triangle_end = []
+    for triangle in triangle_coordinates:      
+        for a, b in const.triangle_edge_pairs:
+            triangle_start.append(triangle[a])
+            triangle_end.append(triangle[b])
 
-    start = np.array(start)                  # (6N, 3)
-    end   = np.array(end)
+    triangle_start = np.array(triangle_start)                 
+    triangle_end   = np.array(triangle_end)
 
     '''
-    edge_data_frame contains all the edges obtained from `triangle_coordinates` and it has the structure
+    generate `edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
 
-        p_start_edge_0_x,p_start_edge_0_y,p_start_edge_0_z,p_end_edge_0_x,p_end_edge_0_y,p_end_edge_0_z,
-        p_start_edge_1_x,p_start_edge_1_y,p_start_edge_1_z,p_end_edge_1_x,p_end_edge_1_y,p_end_edge_1_z,
+        p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
+        p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
         ...
+
     '''
     edge_data_frame = pd.DataFrame({
-        clab.label_start_x_column: start[:, 0],
-        clab.label_start_y_column: start[:, 1],
-        clab.label_start_z_column: start[:, 2],
-        clab.label_end_x_column:   end[:, 0],
-        clab.label_end_y_column:   end[:, 1],
-        clab.label_end_z_column:   end[:, 2],
+        clab.label_start_x_column: triangle_start[:, 0],
+        clab.label_start_y_column: triangle_start[:, 1],
+        clab.label_start_z_column: triangle_start[:, 2],
+        clab.label_end_x_column:   triangle_end[:, 0],
+        clab.label_end_y_column:   triangle_end[:, 1],
+        clab.label_end_z_column:   triangle_end[:, 2],
     })
 
 
     '''
     `all_triangles` is a list containing all triangles in `data_triangles`
     '''
-    all_triangles = [i for i in range(len(data_triangles))]
+    # all_triangles = [i for i in range(len(data_triangles))]
 
     '''
     `surface_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['surface_surface_id']
     `box_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['box_surface_id']
     '''
     surface_triangles = []
-    box_triangles = []
+    # box_triangles = []
     for i in range(len(data_triangles)):
 
         if data_triangles['tag'][i] == mesh_parameters['surface_surface_id']:
             
             surface_triangles.append(i)
 
+        '''
         elif (data_triangles['tag'][i] == mesh_parameters['boundary_le_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ri_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_to_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_bo_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_fr_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ba_id']):
             
             box_triangles.append(i)
+        '''
 
-
-
-
-    # triangles_to_plot=[i for i in range(len(data_triangles))]
-    triangles_to_plot = []
 
     # =============
     # mesh plot
@@ -268,11 +292,16 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ax.set_axis_off()
     ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
 
+    if parameters['mode'] == 'figure':
+    # I am plotting the figure -> select min and max according to the current frame 
+
+        norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
+
 
     # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
     # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
     surface_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
-    box_edge_rows = [3 * t + k for t in box_triangles for k in range(3)]
+    # box_edge_rows = [3 * t + k for t in box_triangles for k in range(3)]
 
 
 
