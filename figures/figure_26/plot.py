@@ -247,13 +247,57 @@ def plot_snapshot(n, fig, azimuth_altitude):
         ...
 
     '''
-    edge_data_frame = pd.DataFrame({
+    triangle_edge_data_frame = pd.DataFrame({
         clab.label_start_x_column: triangle_start[:, 0],
         clab.label_start_y_column: triangle_start[:, 1],
         clab.label_start_z_column: triangle_start[:, 2],
         clab.label_end_x_column:   triangle_end[:, 0],
         clab.label_end_y_column:   triangle_end[:, 1],
         clab.label_end_z_column:   triangle_end[:, 2],
+    })
+
+
+
+    '''
+    generate `tetrahedron_start` and `tetrahedron_end`
+
+    start = [
+        [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
+        [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
+        ....
+    ]
+    end = [
+        [p_edge_0_end_x, p_edge_0_end_y, p_edge_0_end_z],
+        [p_edge_1_end_x, p_edge_1_end_y, p_edge_1_end_z],
+        ....
+    ]
+    '''
+
+    tetrahedron_start = []
+    tetrahedron_end = []
+    for tetrahedron in tetrahedra_coordinates:      
+        for a, b in const.tetrahedron_edge_pairs:
+            tetrahedron_start.append(tetrahedron[a])
+            tetrahedron_end.append(tetrahedron[b])
+
+    tetrahedron_start = np.array(tetrahedron_start)                 
+    tetrahedron_end   = np.array(tetrahedron_end)
+
+    '''
+    generate `tetrahedron_edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
+
+        p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
+        p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
+        ...
+
+    '''
+    tetrahedron_edge_data_frame = pd.DataFrame({
+        clab.label_start_x_column: tetrahedron_start[:, 0],
+        clab.label_start_y_column: tetrahedron_start[:, 1],
+        clab.label_start_z_column: tetrahedron_start[:, 2],
+        clab.label_end_x_column:   tetrahedron_end[:, 0],
+        clab.label_end_y_column:   tetrahedron_end[:, 1],
+        clab.label_end_z_column:   tetrahedron_end[:, 2],
     })
 
 
@@ -307,7 +351,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
     # plot the surface mesh 
-    gr.plot_mesh(ax, edge_data_frame.iloc[surface_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
+    gr.plot_mesh(ax, triangle_edge_data_frame.iloc[surface_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
     # plot the box mesh 
     # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
