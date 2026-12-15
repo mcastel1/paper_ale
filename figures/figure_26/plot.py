@@ -25,7 +25,7 @@ to copy files for this figure from abacus do :
 INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_1_print_mesh"
 OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
 SNAPSHOT_MIN="0"
-SNAPSHOT_MAX="190"
+SNAPSHOT_MAX="200"
 STRIDE="10" 
 cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
