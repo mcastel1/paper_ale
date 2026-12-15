@@ -17,6 +17,7 @@ import list.column_labels as clab
 import preambles.utils as pre
 import system.paths as paths
 import system.utils as sys_utils
+import graphics.vector_plot as vp
 
 '''
 to copy files for this figure from abacus do :
@@ -24,8 +25,8 @@ to copy files for this figure from abacus do :
 INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_1_print_mesh"
 OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
 SNAPSHOT_MIN="0"
-SNAPSHOT_MAX="100000"
-STRIDE="100" 
+SNAPSHOT_MAX="190"
+STRIDE="10" 
 cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
 mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
@@ -133,28 +134,31 @@ v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
 
 v_colorbar = None
 # initialize to `None` quantitites needed to plot the mesh
-tetrahedron_edge_data_frame = None
+tetrahedron_edge_data_frame_ref = None
 surface_tetrahedron_edge_rows = None
 box_tetrahedron_edge_rows = None
-surface_tetrahedra = None
-box_tetrahedra = None
+surface_tetrahedra_ref = None
+box_tetrahedra_ref = None
 
 def plot_snapshot(n, fig, azimuth_altitude):
 
-    global v_colorbar, tetrahedron_edge_data_frame, surface_tetrahedron_edge_rows, box_tetrahedron_edge_rows, surface_tetrahedra, box_tetrahedra
+    global v_colorbar, tetrahedron_edge_data_frame_ref, surface_tetrahedron_edge_rows, box_tetrahedron_edge_rows, surface_tetrahedra_ref, box_tetrahedra_ref
 
+    # `n` corresponding to the last remesh
+    n_last_remesh = int(solution_parameters['remesh_stride'] * np.floor(float(n)/solution_parameters['remesh_stride']))
 
+    data_u = pd.read_csv(os.path.join(snapshot_path, f'u_n_{n}.csv'))
 
-    mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n}")
+    mesh_ref_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n_last_remesh}")
 
-    # labels of columns to read
-    data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
+    # reference coordinates of mesh vertices
+    data_vertices_ref = pd.read_csv(os.path.join(mesh_ref_path, "vertices.csv")).set_index('id')
 
     # load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
-    data_triangles = pd.read_csv(os.path.join(mesh_path, "triangles.csv"))
+    data_triangles_ref = pd.read_csv(os.path.join(mesh_ref_path, "triangles.csv"))
 
     # load the data on the tetrahedra of the mesh: each tetrahedron is a list of four vertex labels, labelled as in `data_vertices`: these vertices delimit the tetrahedron
-    data_tetrahedra = pd.read_csv(os.path.join(mesh_path, "tetrahedra.csv"))
+    data_tetrahedra_ref = pd.read_csv(os.path.join(mesh_ref_path, "tetrahedra.csv"))
 
     '''
     triangle_coordinates = [
@@ -163,44 +167,44 @@ def plot_snapshot(n, fig, azimuth_altitude):
                             ...
                             ]
     '''
-    triangle_coordinates = []
-    for i in range(len(data_triangles)):
+    triangle_coordinates_ref = []
+    for i in range(len(data_triangles_ref)):
         
-        p_1_tag = data_triangles['p_1'][i]
-        p_2_tag = data_triangles['p_2'][i]
-        p_3_tag = data_triangles['p_3'][i]
+        p_1_tag = data_triangles_ref['p_1'][i]
+        p_2_tag = data_triangles_ref['p_2'][i]
+        p_3_tag = data_triangles_ref['p_3'][i]
 
-        triangle_coordinates.append([
-            [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
-            [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
-            [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
+        triangle_coordinates_ref.append([
+            [data_vertices_ref[':0'][p_1_tag], data_vertices_ref[':1'][p_1_tag], data_vertices_ref[':2'][p_1_tag]], 
+            [data_vertices_ref[':0'][p_2_tag], data_vertices_ref[':1'][p_2_tag], data_vertices_ref[':2'][p_2_tag]],
+            [data_vertices_ref[':0'][p_3_tag], data_vertices_ref[':1'][p_3_tag], data_vertices_ref[':2'][p_3_tag]],
             ])
 
-    triangle_coordinates = np.array(triangle_coordinates)
+    triangle_coordinates_ref = np.array(triangle_coordinates_ref)
 
     '''
-    tetrahedra_coordinates = [
+    tetrahedra_coordinates_ref = [
                             [[p_1_tetrahedron_0_x, p_1_tetrahedron_0_y, p_1_tetrahedron_0_z], ..., [p_4_tetrahedron_0_x, p_4_tetrahedron_0_y, p_4_tetrahedron_0_z]],
                             [[p_1_tetrahedron_1_x, p_1_tetrahedron_1_y, p_1_tetrahedron_1_z], ..., [p_4_tetrahedron_1_x, p_4_tetrahedron_1_y, p_4_tetrahedron_1_z]],
                             ...
                             ]
     '''
-    tetrahedra_coordinates = []
-    for i in range(len(data_tetrahedra)):
+    tetrahedra_coordinates_ref = []
+    for i in range(len(data_tetrahedra_ref)):
         
-        p_1_tag = data_tetrahedra['p_1'][i]
-        p_2_tag = data_tetrahedra['p_2'][i]
-        p_3_tag = data_tetrahedra['p_3'][i]
-        p_4_tag = data_tetrahedra['p_4'][i]
+        p_1_tag = data_tetrahedra_ref['p_1'][i]
+        p_2_tag = data_tetrahedra_ref['p_2'][i]
+        p_3_tag = data_tetrahedra_ref['p_3'][i]
+        p_4_tag = data_tetrahedra_ref['p_4'][i]
 
-        tetrahedra_coordinates.append([
-            [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
-            [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
-            [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
-            [data_vertices[':0'][p_4_tag], data_vertices[':1'][p_4_tag], data_vertices[':2'][p_4_tag]]
+        tetrahedra_coordinates_ref.append([
+            [data_vertices_ref[':0'][p_1_tag], data_vertices_ref[':1'][p_1_tag], data_vertices_ref[':2'][p_1_tag]], 
+            [data_vertices_ref[':0'][p_2_tag], data_vertices_ref[':1'][p_2_tag], data_vertices_ref[':2'][p_2_tag]],
+            [data_vertices_ref[':0'][p_3_tag], data_vertices_ref[':1'][p_3_tag], data_vertices_ref[':2'][p_3_tag]],
+            [data_vertices_ref[':0'][p_4_tag], data_vertices_ref[':1'][p_4_tag], data_vertices_ref[':2'][p_4_tag]]
             ])
 
-    tetrahedra_coordinates = np.array(tetrahedra_coordinates)
+    tetrahedra_coordinates_ref = np.array(tetrahedra_coordinates_ref)
 
     '''
     generate `triangle_start` and `triangle_end`
@@ -217,37 +221,37 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ]
     '''
 
-    triangle_start = []
-    triangle_end = []
-    for triangle in triangle_coordinates:      
+    triangle_start_ref = []
+    triangle_end_ref = []
+    for triangle_ref in triangle_coordinates_ref:      
         for a, b in const.triangle_edge_pairs:
-            triangle_start.append(triangle[a])
-            triangle_end.append(triangle[b])
+            triangle_start_ref.append(triangle_ref[a])
+            triangle_end_ref.append(triangle_ref[b])
 
-    triangle_start = np.array(triangle_start)                 
-    triangle_end   = np.array(triangle_end)
+    triangle_start_ref = np.array(triangle_start_ref)                 
+    triangle_end_ref   = np.array(triangle_end_ref)
 
     '''
-    generate `triangle_edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
+    generate `triangle_edge_data_frame_ref`, which contains all the edges obtained from `triangle_coordinates_ref` and it has the structure
 
         p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
         p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
         ...
 
     '''
-    triangle_edge_data_frame = pd.DataFrame({
-        clab.label_start_x_column: triangle_start[:, 0],
-        clab.label_start_y_column: triangle_start[:, 1],
-        clab.label_start_z_column: triangle_start[:, 2],
-        clab.label_end_x_column:   triangle_end[:, 0],
-        clab.label_end_y_column:   triangle_end[:, 1],
-        clab.label_end_z_column:   triangle_end[:, 2],
+    triangle_edge_data_frame_ref = pd.DataFrame({
+        clab.label_start_x_column: triangle_start_ref[:, 0],
+        clab.label_start_y_column: triangle_start_ref[:, 1],
+        clab.label_start_z_column: triangle_start_ref[:, 2],
+        clab.label_end_x_column:   triangle_end_ref[:, 0],
+        clab.label_end_y_column:   triangle_end_ref[:, 1],
+        clab.label_end_z_column:   triangle_end_ref[:, 2],
     })
 
 
 
     '''
-    generate `tetrahedron_start` and `tetrahedron_end`
+    generate `tetrahedron_start_ref` and `tetrahedron_end_ref`
 
     start = [
         [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
@@ -261,15 +265,15 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ]
     '''
 
-    tetrahedron_start = []
-    tetrahedron_end = []
-    for tetrahedron in tetrahedra_coordinates:      
+    tetrahedron_start_ref = []
+    tetrahedron_end_ref = []
+    for tetrahedron in tetrahedra_coordinates_ref:      
         for a, b in const.tetrahedron_edge_pairs:
-            tetrahedron_start.append(tetrahedron[a])
-            tetrahedron_end.append(tetrahedron[b])
+            tetrahedron_start_ref.append(tetrahedron[a])
+            tetrahedron_end_ref.append(tetrahedron[b])
 
-    tetrahedron_start = np.array(tetrahedron_start)                 
-    tetrahedron_end   = np.array(tetrahedron_end)
+    tetrahedron_start_ref = np.array(tetrahedron_start_ref)                 
+    tetrahedron_end_ref   = np.array(tetrahedron_end_ref)
 
     '''
     generate `tetrahedron_edge_data_frame`, which contains all the edges obtained from `triangle_coordinates` and it has the structure
@@ -279,65 +283,79 @@ def plot_snapshot(n, fig, azimuth_altitude):
         ...
 
     '''
-    tetrahedron_edge_data_frame = pd.DataFrame({
-        clab.label_start_x_column: tetrahedron_start[:, 0],
-        clab.label_start_y_column: tetrahedron_start[:, 1],
-        clab.label_start_z_column: tetrahedron_start[:, 2],
-        clab.label_end_x_column:   tetrahedron_end[:, 0],
-        clab.label_end_y_column:   tetrahedron_end[:, 1],
-        clab.label_end_z_column:   tetrahedron_end[:, 2],
+    tetrahedron_edge_data_frame_ref = pd.DataFrame({
+        clab.label_start_x_column: tetrahedron_start_ref[:, 0],
+        clab.label_start_y_column: tetrahedron_start_ref[:, 1],
+        clab.label_start_z_column: tetrahedron_start_ref[:, 2],
+        clab.label_end_x_column:   tetrahedron_end_ref[:, 0],
+        clab.label_end_y_column:   tetrahedron_end_ref[:, 1],
+        clab.label_end_z_column:   tetrahedron_end_ref[:, 2],
     })
 
 
     '''
-    `all_triangles` is a list containing all triangles in `data_triangles`
+    `all_triangles_ref` is a list containing all triangles in `data_triangles_ref`
     '''
-    # all_triangles = [i for i in range(len(data_triangles))]
+    # all_triangles_ref = [i for i in range(len(data_triangles_ref))]
 
     '''
-    `surface_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['surface_surface_id']
-    `box_triangles` is a list containing  triangles in `data_triangles` which have tag = mesh_parameters['box_surface_id']
+    `surface_triangles_ref` is a list containing  triangles in `data_triangles_ref` which have tag = mesh_parameters['surface_surface_id']
+    `box_triangles_ref` is a list containing  triangles in `data_triangles_ref` which have tag = mesh_parameters['box_surface_id']
     '''
-    surface_triangles = []
-    # box_triangles = []
-    for i in range(len(data_triangles)):
+    surface_triangles_ref = []
+    # box_triangles_ref = []
+    for i in range(len(data_triangles_ref)):
 
-        if data_triangles['tag'][i] == mesh_parameters['surface_surface_id']:
+        if data_triangles_ref['tag'][i] == mesh_parameters['surface_surface_id']:
             
-            surface_triangles.append(i)
+            surface_triangles_ref.append(i)
 
         '''
         elif (data_triangles['tag'][i] == mesh_parameters['boundary_le_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ri_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_to_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_bo_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_fr_id']) or (data_triangles['tag'][i] == mesh_parameters['boundary_ba_id']):
             
-            box_triangles.append(i)
+            box_triangles_ref.append(i)
         '''
 
 
     '''
-    `surface_tetrahedra` is a list containing  tetrahedra in `data_tetrahedra` which have tag = mesh_parameters['surface_volume_id']
-    `box_tetrahedra` is a list containing  tetrahedra in `data_tetrahedra` which have tag = mesh_parameters['box_volume_id']
+    `surface_tetrahedra_ref` is a list containing  tetrahedra in `data_tetrahedra_ref` which have tag = mesh_parameters['surface_volume_id']
+    `box_tetrahedra_ref` is a list containing  tetrahedra in `data_tetrahedra_ref` which have tag = mesh_parameters['box_volume_id']
     '''
-    surface_tetrahedra = []
-    box_tetrahedra = []
-    for i in range(len(data_tetrahedra)):
+    surface_tetrahedra_ref = []
+    box_tetrahedra_ref = []
+    for i in range(len(data_tetrahedra_ref)):
 
-        if data_tetrahedra['tag'][i] == mesh_parameters['surface_volume_id']:
+        if data_tetrahedra_ref['tag'][i] == mesh_parameters['surface_volume_id']:
             
-            surface_tetrahedra.append(i)
+            surface_tetrahedra_ref.append(i)
+        
+        if data_tetrahedra_ref['tag'][i] == mesh_parameters['box_volume_id']:
+            
+            box_tetrahedra_ref.append(i)
+            
+
+    # build two a vector field which interpolates the displacement field in data_u_msh
+    u_interp_x, u_interp_y, u_interp_z = vp.interpolating_function_3d_vector_field(data_u)
+    
+    data_vertices_cur = data_vertices_ref.copy()
+
+    for id, row in data_vertices_ref.iterrows():
+
+        x_ref = [row[':0'], row[':1'], row[':2']]
+    
+        data_vertices_cur.loc[id, [':0', ':1', ':2']] = np.add(x_ref,
+                                        [float(u_interp_x(x_ref[0], x_ref[1], x_ref[2])), 
+                                         float(u_interp_y(x_ref[0], x_ref[1], x_ref[2])), 
+                                         float(u_interp_z(x_ref[0], x_ref[1], x_ref[2]))]
+                                        ).tolist()
 
         
-        if data_tetrahedra['tag'][i] == mesh_parameters['box_volume_id']:
-            
-            box_tetrahedra.append(i)
-            
-
-
 
     data_v = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/def_v_n_{n}.csv'))
     # select from data_v_raw only data which belong to box_volume_id
     data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
 
-    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
+    min_max = [[min(data_vertices_ref[":0"]),max(data_vertices_ref[":0"])],[min(data_vertices_ref[":1"]),max(data_vertices_ref[":1"])],[min(data_vertices_ref[":2"]),max(data_vertices_ref[":2"])]]
 
 
     X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
@@ -373,8 +391,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
     # surface_triangle_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
 
-    surface_tetrahedron_edge_rows = [6 * t + k for t in surface_tetrahedra for k in range(6)]
-    box_tetrahedron_edge_rows = [6 * t + k for t in box_tetrahedra for k in range(6)]
+    surface_tetrahedron_edge_rows = [6 * t + k for t in surface_tetrahedra_ref for k in range(6)]
+    box_tetrahedron_edge_rows = [6 * t + k for t in box_tetrahedra_ref for k in range(6)]
 
 
 
@@ -386,10 +404,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
     # plot the tetrahedron mesh of surface  
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame.iloc[surface_tetrahedron_edge_rows], parameters['mesh_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_ref.iloc[surface_tetrahedron_edge_rows], parameters['mesh_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
 
     # plot the tetrahedron mesh of box  
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame.iloc[box_tetrahedron_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_ref.iloc[box_tetrahedron_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
 
     # plot velocity of fluid
