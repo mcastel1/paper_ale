@@ -146,7 +146,7 @@ Input values:
 #
 data_u_msh = pd.read_csv(os.path.join(snapshot_nodal_values_path, 'u_n_' + str(snapshot_max) + '.csv'))
 
-_, Y_msh_ref, _, u_msh_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
+[_, Y_msh_ref], [_, u_msh_n_Y], _, _, _, _ = vp.interpolate_vector_field(data_u_msh,
                                                                                         [0, 0],
                                                                                         [mesh_parameters['L'],
                                                                                             np.max(data_u_msh[':1'])],

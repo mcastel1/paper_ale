@@ -382,7 +382,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
     ax.add_patch(partial_omega_circle_out_cur)
 
     
-    X, Y, V_x, V_y, grid_norm_v, _, _, _ = vec.interpolate_2d_vector_field(
+    [X, Y], [V_x, V_y], grid_norm_v, _, _, _ = vec.interpolate_vector_field(
         data_v,
         [0, 0],
         [mesh_parameters['L'], mesh_parameters['h']],
@@ -404,13 +404,10 @@ def plot_snapshot(fig, n_file, snapshot_label):
     # fork
     # 1) to plot the figure, I set norm_v_min_max to the min and max for the current frame
 
-    _, _, U_msh_x, U_msh_y, _, _, _, _ = vec.interpolate_2d_vector_field(data_u_cur,
+    _, [U_msh_x, U_msh_y], _, _, _, _ = vec.interpolate_vector_field(data_u_cur,
                                                                          [0, 0],
                                                                          [mesh_parameters['L'], mesh_parameters['h']],
-                                                                         parameters['n_bins_v'],
-                                                                         clab.label_x_column,
-                                                                         clab.label_y_column,
-                                                                         clab.label_v_column)
+                                                                         parameters['n_bins_v'])
 
     # set to nan the values of the velocity vector field which lie within the elliipse at step 'n_file', where I read the rotation angle of the ellipse from data_theta_omega
     # 1. obtain the coordinates of the points X, Y of the vector field V_x, V_y in the reference configuration of the mesh

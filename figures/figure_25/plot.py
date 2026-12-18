@@ -213,7 +213,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
             )
         )
 
-    X, Y, V_x, V_y, grid_norm_v, _, _, _ = vec.interpolate_2d_vector_field(
+    [X, Y], [V_x, V_y], grid_norm_v, _, _, _ = vec.interpolate_vector_field(
         data_v,
         [0, 0],
         [mesh_parameters['L'], mesh_parameters['h']],

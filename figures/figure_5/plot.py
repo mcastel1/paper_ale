@@ -160,7 +160,7 @@ Input values:
 #
 data_u_msh = pd.read_csv(os.path.join(snapshot_nodal_values_path, 'u_n_' + str(snapshot_max) + '.csv'))
 
-_, Y_msh_ref, _, u_msh_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
+[_, Y_msh_ref], [_, u_msh_n_Y], _, _, _, _ = vp.interpolate_vector_field(data_u_msh,
                                                                                         [0, 0],
                                                                                         [mesh_parameters['L'],
                                                                                             np.max(data_u_msh[':1'])],
@@ -271,16 +271,7 @@ def plot_snapshot(fig, n_file,
 
 
     X_sym = np.array([[mesh_parameters['L'], - h * parameters['X_sym_margin']], [mesh_parameters['L'], h + h*parameters['X_sym_margin']]])
-    
-    X_msh_ref, Y_msh_ref, u_msh_n_X, u_msh_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
-                                                                                             [0, 0],
-                                                                                             [mesh_parameters['L'],
-                                                                                                 np.max(data_u_msh[':1'])],
-                                                                                             parameters['n_bins_u'],
-                                                                                             clab.label_x_column,
-                                                                                             clab.label_y_column,
-                                                                                             clab.label_v_column)
-    
+        
     # =============
     # u subplot
     # =============
