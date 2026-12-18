@@ -116,7 +116,7 @@ if parameters['mode'] == 'animation':
     # I am plotting the animation -> select min and max as the global min and max across files
 
     # v
-    norm_v_min_max = cal.min_max_interpolated_3d_vector_field(snapshot_min,
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
                                           snapshot_max, parameters['frame_stride'],
                                           snapshot_path, 'def_v_n_',
                                           parameters['n_bins_v'],
@@ -361,13 +361,24 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     min_max = [[min(data_vertices_ref[":0"]),max(data_vertices_ref[":0"])],[min(data_vertices_ref[":1"]),max(data_vertices_ref[":1"])],[min(data_vertices_ref[":2"]),max(data_vertices_ref[":2"])]]
 
+    # 
 
-    X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
+    X, V, grid_norm_v, _, _, _ = vec.interpolate_vector_field(
         data_v,
         [min_max[0][0], min_max[1][0], min_max[2][0]],
         [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
         parameters['n_bins_v']
     )
+
+    # 
+
+
+    # X, Y, Z, V_x, V_y, V_z, grid_norm_v, _, _, _ = vec.interpolate_3d_vector_field(
+    #     data_v,
+    #     [min_max[0][0], min_max[1][0], min_max[2][0]],
+    #     [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+    #     parameters['n_bins_v']
+    # )
 
     norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
@@ -415,7 +426,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
     # plot velocity of fluid
-    vec.plot_3d_vector_field(ax, [X, Y, Z], [V_x, V_y, V_z],
+    vec.plot_3d_vector_field(ax, X, V,
                              parameters['shaft_length'],
                              parameters['head_over_shaft_length'],
                              parameters['arrow_head_angle'],
