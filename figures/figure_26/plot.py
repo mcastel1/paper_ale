@@ -410,10 +410,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
     # plot the tetrahedron mesh of surface in the current configuration
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['mesh_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['surface_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
 
     # plot the tetrahedron mesh of box  
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['box_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
 
     # plot velocity of fluid
