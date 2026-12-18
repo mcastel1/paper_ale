@@ -28,7 +28,7 @@ norm_v_min_max_abs = cal.norm_min_max_files('v_n_', plot.snapshot_path, plot.sna
 
 #     data_u_msh = pd.read_csv(os.path.join(plot.snapshot_nodal_values_path, 'u_n_' + str(n_snapshot) + '.csv'))
 
-#     X_ref, Y_ref, u_n_X, u_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
+#     [X_ref, Y_ref], [u_n_X, u_n_Y], _, _, _, _ = vp.interpolate_vector_field(data_u_msh,
 #                                                                             [0, 0],
 #                                                                             [plot.parameters['L'], plot.parameters['h']],
 #                                                                             plot.parameters['n_bins_v_fl'])

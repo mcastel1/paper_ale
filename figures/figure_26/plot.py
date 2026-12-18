@@ -158,7 +158,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # build current coordinates of mesh vertices
 
     # build two a vector field which interpolates the displacement field in data_u_msh
-    u_interp_x, u_interp_y, u_interp_z = vp.interpolating_function_3d_vector_field(data_u)
+    u_interp = vp.interpolating_function_vector_field(data_u)
     
     data_vertices_cur = data_vertices_ref.copy()
     for id, row in data_vertices_ref.iterrows():
@@ -166,9 +166,9 @@ def plot_snapshot(n, fig, azimuth_altitude):
         x_ref = [row[':0'], row[':1'], row[':2']]
     
         data_vertices_cur.loc[id, [':0', ':1', ':2']] = np.add(x_ref,
-                                        [float(u_interp_x(x_ref[0], x_ref[1], x_ref[2])), 
-                                         float(u_interp_y(x_ref[0], x_ref[1], x_ref[2])), 
-                                         float(u_interp_z(x_ref[0], x_ref[1], x_ref[2]))]
+                                        [float(u_interp[0](x_ref[0], x_ref[1], x_ref[2])), 
+                                         float(u_interp[1](x_ref[0], x_ref[1], x_ref[2])), 
+                                         float(u_interp[2](x_ref[0], x_ref[1], x_ref[2]))]
                                         ).tolist()
 
     # load the data on the triangles of the mesh: each triangle is a list of three vertex labels, labelled as in `data_vertices`: these vertices delimit the triangle
@@ -410,10 +410,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
     # plot the tetrahedron mesh of surface in the current configuration
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['mesh_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['surface_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
 
     # plot the tetrahedron mesh of box  
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['box_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
 
     # plot velocity of fluid

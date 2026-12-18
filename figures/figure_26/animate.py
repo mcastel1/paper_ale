@@ -40,7 +40,13 @@ def update_animation(n):
     text.clear_labels_with_patterns(
         plot.fig, ["\\second", "\\msecond", "\\minute", "\\hour", "\\pas"])
 
-    plot.plot_snapshot(n, plot.fig, [plot.parameters['azimuth'], plot.parameters['altitude']])
+    # plot with fixed azimuth and altitude
+    # plot.plot_snapshot(n, plot.fig, [plot.parameters['azimuth'], plot.parameters['altitude']])
+
+    # plot with variable azimuth and altitude
+    plot.plot_snapshot(n, plot.fig, gr.azimuth_altitude(n, plot.number_of_frames, 
+                                                     [plot.parameters['azimuth_min'], plot.parameters['azimuth_max']],
+                                                     [plot.parameters['altitude_min'], plot.parameters['altitude_max']]))
 
     # Stop timer
     end_time = time.time()

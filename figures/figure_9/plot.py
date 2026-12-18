@@ -110,10 +110,9 @@ def plot_snapshot(fig, n_file,
         data_u_msh = pd.read_csv(os.path.join(
             snapshot_nodal_values_path, 'u_n_' + str(n_file) + '.csv'))
 
-        X_msh_ref, Y_msh_ref, u_msh_n_X, u_msh_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
+        [X_msh_ref, Y_msh_ref], [u_msh_n_X, u_msh_n_Y], _, _, _, _ = vp.interpolate_vector_field(data_u_msh,
                                                                                                 [0, 0],
-                                                                                                [mesh_parameters['L'],
-                                                                                                    mesh_parameters['h']],
+                                                                                                [mesh_parameters['L'], mesh_parameters['h']],
                                                                                                 parameters['n_bins_v'])
 
         # X, Y are the positions of the mesh nodes in the current configuration
@@ -140,14 +139,10 @@ def plot_snapshot(fig, n_file,
 
 
 
-    X_msh_ref, Y_msh_ref, u_msh_n_X, u_msh_n_Y, _, _, _, _ = vec.interpolate_2d_vector_field(data_u_msh,
+    [X_msh_ref, Y_msh_ref], [u_msh_n_X, u_msh_n_Y], _, _, _, _ = vec.interpolate_vector_field(data_u_msh,
                                                                                              [0, 0],
-                                                                                             [mesh_parameters['L'],
-                                                                                                 mesh_parameters['h']],
-                                                                                             parameters['n_bins_v'],
-                                                                                             clab.label_x_column,
-                                                                                             clab.label_y_column,
-                                                                                             clab.label_v_column)
+                                                                                             [mesh_parameters['L'], mesh_parameters['h']],
+                                                                                             parameters['n_bins_v'])
 
     # =============
     # reference subplot
@@ -331,8 +326,7 @@ def plot_snapshot(fig, n_file,
 
 
     # store the interpolating field for the displacement into U_interp
-    U_interp_x, U_interp_y = vp.interpolating_function_2d_vector_field(
-        data_u_msh)
+    [U_interp_x, U_interp_y] = vp.interpolating_function_vector_field(data_u_msh)
     U_interp = np.array([U_interp_x, U_interp_y], dtype=object)
 
     # plot the vector field n_cur

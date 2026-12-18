@@ -45,18 +45,22 @@ os.system("rm -rf ~/.matplotlib/tex.cache")
 
 pplt.rc['grid'] = False  # disables default gridlines
 
-preamble = pre.figure_preamble([paths.definitions_path, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../definitions.tex')])
-
+preamble = pre.figure_preamble([
+            paths.definitions_path, 
+            paths.latex_module_definitions_path,
+            paths.ale_definitions_path,
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+            '../../definitions.tex')
+        ])
 
 plt.rcParams.update({
+    "pgf.texsystem": "pdflatex",
+    "pgf.preamble": preamble,
     "text.usetex": True,
-    "text.latex.preamble": preamble
-
+    "text.latex.preamble": preamble,
 })
 
 
-print("Current working directory:", os.getcwd())
-print("Script location:", os.path.dirname(os.path.abspath(__file__)))
 
 parameters = io.read_parameters_from_csv_file(os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'parameters.csv'))
@@ -144,13 +148,10 @@ def plot_snapshot(fig, n_file,
                     color='black',
                     alpha=parameters['alpha_mesh'])
 
-    X, Y, V_x, V_y, grid_norm_v, norm_v_min, norm_v_max, _ = vp.interpolate_2d_vector_field(data_v,
+    [X, Y], [V_x, V_y], grid_norm_v, norm_v_min, norm_v_max, _ = vp.interpolate_vector_field(data_v,
                                                                                             [0, 0],
                                                                                             [parameters['L'], parameters['h']],
-                                                                                            parameters['n_bins_v'],
-                                                                                            clab.label_x_column,
-                                                                                            clab.label_y_column,
-                                                                                            clab.label_v_column)
+                                                                                            parameters['n_bins_v'])
 
     if norm_v_min_max == None:
         norm_v_min_max = [norm_v_min, norm_v_max]
@@ -273,7 +274,7 @@ def plot_snapshot(fig, n_file,
     # plot the polygon of the boundary 'ellipse_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    U_interp_x, U_interp_y = vp.interpolating_function_2d_vector_field(data_u)
+    [U_interp_x, U_interp_y] = vp.interpolating_function_vector_field(data_u)
 
     # run through points in data_boundary_vertices_ellipse (reference configuration) and add to them [U_interp_x, U_interp_y] in order to obtain the boundary polygon in the current configuration
     data_def_boundary_vertices_ellipse = []

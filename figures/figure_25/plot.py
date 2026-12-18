@@ -19,6 +19,7 @@ import graphics.vector_plot as vec
 
 
 
+
 '''
 to copy files for this figure from abacus do :
 
@@ -130,7 +131,7 @@ if parameters['mode'] == 'animation':
                  ))
 
     # v
-    norm_v_min_max = cal.min_max_interpolated_2d_vector_field(snapshot_min,
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
                                           snapshot_max, parameters['frame_stride'],
                                           os.path.join(
                                               solution_path + 'snapshots/csv'), 'def_v_n_',
@@ -198,7 +199,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
 
 
     # build two a vector field which interpolates the displacement field in data_u_msh
-    U_interp_x, U_interp_y = vec.interpolating_function_2d_vector_field(data_u_cur)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_cur)
 
         # 1) plot the polygon of the boundary 'ellipse_loop_id'
 
@@ -213,7 +214,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
             )
         )
 
-    X, Y, V_x, V_y, grid_norm_v, _, _, _ = vec.interpolate_2d_vector_field(
+    [X, Y], [V_x, V_y], grid_norm_v, _, _, _ = vec.interpolate_vector_field(
         data_v,
         [0, 0],
         [mesh_parameters['L'], mesh_parameters['h']],
