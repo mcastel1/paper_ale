@@ -22,16 +22,16 @@ import graphics.vector_plot as vp
 '''
 to copy files for this figure from abacus do :
 
-INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_1_print_mesh"
+INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_3"
 OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
 SNAPSHOT_MIN="0"
-SNAPSHOT_MAX="200"
-STRIDE="10" 
+SNAPSHOT_MAX="1000000"
+STRIDE="100" 
 cd $OUTPUT_PATH/../
 rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
 mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
 
-./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'v_n_*' 'def_v_n_*' 'u_n_*' 'u_dot_n_*'  'sigma_n_*' 'def_sigma_n_*' 'theta_n_*' 'omega_n_*' 'line_mesh_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
+./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'def_v_n_*' 'u_n_*'   'theta_n_*' 'line_mesh_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
 
 mv $OUTPUT_PATH/$INPUT_PATH/solution $OUTPUT_PATH/
 cp -r $OUTPUT_PATH/$INPUT_PATH/solution/snapshots/csv $OUTPUT_PATH/solution/snapshots/
