@@ -52,6 +52,7 @@ preamble = pre.figure_preamble([
             '../../definitions.tex')
         ])
 
+
 # Show all rows and columns when printing a Pandas array
 pd.set_option('display.max_rows', None)
 pd.set_option('display.max_columns', None)
