@@ -15,6 +15,7 @@ import graphics.vector_plot as vp
 import list.column_labels as clab
 import input_output.utils as io
 import list.utils as lis
+import preambles.utils as pre
 import system.paths as paths
 import system.utils as sys_utils
 import graphics.vector_plot as vec
@@ -43,21 +44,19 @@ os.system("rm -rf ~/.matplotlib/tex.cache")
 
 pplt.rc['grid'] = False  # disables default gridlines
 
+preamble = pre.figure_preamble([
+            paths.definitions_path, 
+            paths.latex_module_definitions_path,
+            paths.ale_definitions_path,
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+            '../../definitions.tex')
+        ])
 
 plt.rcParams.update({
+    "pgf.texsystem": "pdflatex",
+    "pgf.preamble": preamble,
     "text.usetex": True,
-    "text.latex.preamble": (
-        r"\usepackage{bm} "
-        r"\usepackage{newpxtext,newpxmath} "
-        r"\usepackage{xcolor} "
-        r"\usepackage{glossaries} "
-        r"\usepackage{graphicx} "
-        r"\usepackage{tikz} "
-        r"\usepackage{relsize} "
-        r"\renewcommand{\scalebox}[2]{\mbox{\textscale{#1}{#2}}} "
-        rf"\input{{{paths.definitions_path}}}"
-        rf"\input{{{os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../definitions.tex')}}}"
-    )
+    "text.latex.preamble": preamble,
 })
 
 
@@ -90,7 +89,7 @@ columns_v = [clab.label_x_column, clab.label_y_column, clab.label_v_column + cla
 # fork
 # 2) to plot the animation: compute absolute min and max of norm v across  snapshots
 '''
-norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+norm_v_min_max = cal.min_max_interpolated_2d_vector_field(snapshot_min,
                                           snapshot_max, parameters['frame_stride'],
                                           os.path.join(
                                               solution_path + 'snapshots/csv/nodal_values'), 'def_v_n_',
@@ -174,7 +173,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
     U_interp_x, U_interp_y = vec.interpolating_function_2d_vector_field(
         data_u_msh_cur)
 
-    X, Y, V_x, V_y, grid_norm_v, norm_v_min, norm_v_max, _ = vec.interpolate_2d_vector_field(
+    [X, Y], [V_x, V_y], grid_norm_v, norm_v_min, norm_v_max, _ = vec.interpolate_vector_field(
         data_v,
         [0, 0],
         [parameters['L'], parameters['h']],
@@ -207,14 +206,10 @@ def plot_snapshot(fig, n_file, snapshot_label):
     # fork
     # 1) to plot the figure, I set norm_v_min_max to the min and max for the current frame
 
-    _, _, U_msh_x, U_msh_y, _, _, _, _ = vec.interpolate_2d_vector_field(data_u_msh_cur,
+    _, [U_msh_x, U_msh_y], _, _, _, _ = vec.interpolate_vector_field(data_u_msh_cur,
                                                                          [0, 0],
-                                                                         [parameters['L'],
-                                                                             parameters['h']],
-                                                                         parameters['n_bins_v'],
-                                                                         clab.label_x_column,
-                                                                         clab.label_y_column,
-                                                                         clab.label_v_column)
+                                                                         [parameters['L'], parameters['h']],
+                                                                         parameters['n_bins_v'])
 
     # set to nan the values of the velocity vector field which lie within the elliipse at step 'n_file', where I read the rotation angle of the ellipse from data_theta_omega
     # 1. obtain the coordinates of the points X, Y of the vector field V_x, V_y in the reference configuration of the mesh
