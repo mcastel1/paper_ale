@@ -81,16 +81,19 @@ plt.rcParams.update({
     "text.usetex": True,
     "text.latex.preamble": preamble,
 })
-'''
+
 # 1. read solution from local folder
 solution_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "solution/")
 mesh_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh/solution/")
 
-'''
 
+'''
 # 2 read solution from external folder
 solution_path = os.path.join('/Users/michelecastellana/Documents/finite_elements/fluid_structure_interaction/membrane', "solution")
 mesh_path = os.path.join('/Users/michelecastellana/Documents/finite_elements/generate_mesh/2d/square_no_circle/line', "solution") 
+'''
+
+
 
 
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(solution_path, 'solution_metadata.csv'))
@@ -186,7 +189,7 @@ cb.set_size(f_ine_w_colorbar_axis, parameters['colorbar_size'])
 #
 data_u_msh = pd.read_csv(os.path.join(snapshot_nodal_values_path, 'u_n_' + str(snapshot_max) + '.csv'))
 
-_, Y_msh_ref, _, u_msh_n_Y, _, _, _, _ = vp.interpolate_2d_vector_field(data_u_msh,
+[_, Y_msh_ref], [_, u_msh_n_Y], _, _, _, _ = vp.interpolate_vector_field(data_u_msh,
                                                                                         [0, 0],
                                                                                         [mesh_parameters['L'],
                                                                                             np.max(data_u_msh[':1'])],
