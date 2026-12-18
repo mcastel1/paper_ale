@@ -14,7 +14,6 @@ import constants.utils as const
 import graphics.utils as gr
 import graphics.vector_plot as vp
 import input_output.utils as io
-import list.column_labels as clab
 import preambles.utils as pre
 import system.paths as paths
 import system.utils as sys_utils
@@ -194,13 +193,10 @@ def plot_snapshot(fig, n_file,
     
     
 
-    X, Y, V_x, V_y, grid_norm_v, norm_v_min, norm_v_max, _ = vp.interpolate_2d_vector_field(data_v,
+    [X, Y], [V_x, V_y], grid_norm_v, norm_v_min, norm_v_max, _ = vp.interpolate_vector_field(data_v,
                                                                                             [0, 0],
                                                                                             [mesh_parameters['L'], mesh_parameters['h']],
-                                                                                            parameters['n_bins_v'],
-                                                                                            clab.label_x_column,
-                                                                                            clab.label_y_column,
-                                                                                            clab.label_v_column)
+                                                                                            parameters['n_bins_v'])
     
   
     if norm_v_min_max == None:
