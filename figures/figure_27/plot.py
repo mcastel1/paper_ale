@@ -6,11 +6,17 @@ from skimage.measure import marching_cubes
 # 1. sample f(x, y, z) on a regular grid
 
 # 1.1 create a regular grid
-n = 4
+n = 8
 x = np.linspace(-2, 2, n)
 y = np.linspace(-2, 2, n)
 z = np.linspace(-2, 2, n)
 X, Y, Z = np.meshgrid(x, y, z, indexing="ij")   # 'ij' so axes match (x, y, z)
+
+'''
+the function of which the contour plots will be used
+'''
+def f(x, y, z):
+    return x**2+y**2+z**2 - 0.5 * np.cos(3*x)
 
 '''
 `F` are the values of the function on the grid `X`, `Y`, `Z`
@@ -29,7 +35,7 @@ F = [
 ]
 
 '''
-F = X**2 + Y**2 + Z**2 - 0.5 * np.cos(3 * X)    # example function
+F = f(X, Y, Z)    # example function
 level = 1.0                                     # isovalue: f(x,y,z) = level
 print(f'F = {F}')
 
