@@ -16,7 +16,7 @@ X, Y, Z = np.meshgrid(x, y, z, indexing="ij")   # 'ij' so axes match (x, y, z)
 the function of which the contour plots will be used
 '''
 def f(x, y, z):
-    return x**2+y**2+z**2 - 0.5 * np.cos(3*x)
+    return x**2+y**2+0.3*z**3 - 0.5 * np.cos(2*np.pi*x)
 
 '''
 `F` are the values of the function on the grid `X`, `Y`, `Z`
@@ -36,12 +36,16 @@ F = [
 
 '''
 F = f(X, Y, Z)    # example function
-level = 1.0                                     # isovalue: f(x,y,z) = level
+
 print(f'F = {F}')
+
+
+ # value of `f` for the contour plots: f(x,y,z) = level
+f_0 = 1.0                                    
 
 # Extract the isosurface (vertices are returned in index units → rescale with spacing)
 verts, faces, normals, values = marching_cubes(
-    F, level=level,
+    F, level=f_0,
     spacing=(x[1] - x[0], y[1] - y[0], z[1] - z[0])
 )
 verts += np.array([x[0], y[0], z[0]])           # shift to physical coordinates
