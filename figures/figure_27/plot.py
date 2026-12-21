@@ -3,15 +3,35 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from skimage.measure import marching_cubes
 
-# Sample f(x, y, z) on a regular grid
-n = 20
+# 1. sample f(x, y, z) on a regular grid
+
+# 1.1 create a regular grid
+n = 4
 x = np.linspace(-2, 2, n)
 y = np.linspace(-2, 2, n)
 z = np.linspace(-2, 2, n)
 X, Y, Z = np.meshgrid(x, y, z, indexing="ij")   # 'ij' so axes match (x, y, z)
 
+'''
+`F` are the values of the function on the grid `X`, `Y`, `Z`
+F = [
+[
+    [F_000, F_001, ...],
+    [F_010, F_011, ...],
+    ...
+],
+[
+    [F_100, F_101, ...],
+    [F_110, F_111, ...],
+    ...
+],
+...
+]
+
+'''
 F = X**2 + Y**2 + Z**2 - 0.5 * np.cos(3 * X)    # example function
 level = 1.0                                     # isovalue: f(x,y,z) = level
+print(f'F = {F}')
 
 # Extract the isosurface (vertices are returned in index units → rescale with spacing)
 verts, faces, normals, values = marching_cubes(
