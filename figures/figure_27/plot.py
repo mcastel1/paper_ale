@@ -4,7 +4,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from skimage.measure import marching_cubes
 
 # Sample f(x, y, z) on a regular grid
-n = 80
+n = 20
 x = np.linspace(-2, 2, n)
 y = np.linspace(-2, 2, n)
 z = np.linspace(-2, 2, n)
@@ -26,7 +26,7 @@ ax = fig.add_subplot(projection="3d")
 
 # ax.plot_trisurf(verts[:, 0], verts[:, 1], faces, verts[:, 2],
                 # cmap="viridis", linewidth=1, alpha=1, antialiased=True)
-ax.add_collection3d(Poly3DCollection(verts[faces], alpha=0.7, edgecolor="k", lw=0.1))
+ax.add_collection3d(Poly3DCollection(verts[faces], alpha=0.7, edgecolor="black", lw=0.5))
 
 ax.set(xlim=(x[0], x[-1]), ylim=(y[0], y[-1]), zlim=(z[0], z[-1]),
        xlabel="x", ylabel="y", zlabel="z")
