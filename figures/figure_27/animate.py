@@ -8,13 +8,13 @@ import plot
 
 
 animation_duration_in_sec = (
-        plot.number_of_frames / plot.parameters['frame_stride']) / plot.parameters['frames_per_second']
+        plot.parameters['number_of_frames'] / plot.parameters['frame_stride']) / plot.parameters['frames_per_second']
 animation_path = os.path.join(os.path.dirname(os.path.abspath(
     __file__)), 'animation_' + plot.parameters['figure_name'] + '.mp4')
 
 
 print(
-    f"number of frames: {plot.number_of_frames} \n frames per second: {plot.parameters['frames_per_second']} \n animation duration : {animation_duration_in_sec} [s]\n frame stride = {plot.parameters['frame_stride']}\n number of frames to draw ~ {int(plot.number_of_frames/plot.parameters['frame_stride'])}",
+    f"number of frames: {plot.parameters['number_of_frames']} \n frames per second: {plot.parameters['frames_per_second']} \n animation duration : {animation_duration_in_sec} [s]\n frame stride = {plot.parameters['frame_stride']}\n number of frames to draw ~ {int(plot.parameters['number_of_frames']/plot.parameters['frame_stride'])}",
     flush=True)
 
 
@@ -44,9 +44,9 @@ def update_animation(n):
     # plot.plot_snapshot(n, plot.fig, [plot.parameters['azimuth'], plot.parameters['altitude']])
 
     # plot with variable azimuth and altitude
-    plot.plot_snapshot(n, plot.fig, gr.azimuth_altitude(n, plot.number_of_frames, 
-                                                     [plot.parameters['azimuth_min'], plot.parameters['azimuth_max']],
-                                                     [plot.parameters['altitude_min'], plot.parameters['altitude_max']]))
+    plot.plot_snapshot(plot.fig, gr.azimuth_altitude(n, plot.parameters['number_of_frames'], 
+                                                     [plot.parameters['azimuth_altitude_min'][0], plot.parameters['azimuth_altitude_max'][0]],
+                                                    [plot.parameters['azimuth_altitude_min'][1], plot.parameters['azimuth_altitude_max'][1]]))
 
     # Stop timer
     end_time = time.time()
@@ -56,7 +56,7 @@ def update_animation(n):
 animation = ani.FuncAnimation(
     fig=plot.fig,
     func=update_animation,
-    frames=range(plot.snapshot_min, plot.snapshot_max,
+    frames=range(0, plot.parameters['number_of_frames'],
                  plot.parameters['frame_stride']),
     interval=30
 )

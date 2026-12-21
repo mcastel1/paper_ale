@@ -1,25 +1,61 @@
-import numpy as np
+'''
+this code draws the contour plot of a function of three variables 
+'''
+import matplotlib
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from skimage.measure import marching_cubes
+import numpy as np
+import os
+import shutil
+import ultraplot as pplt
+import warnings
 
-# Plot
-fig = plt.figure(figsize=(6, 6))
-ax = fig.add_subplot(projection="3d")
+import graphics.utils as gr
+import input_output.utils as io
+import preambles.utils as pre
+import system.paths as paths
 
 
-# 1. sample f(x, y, z) on a regular grid
+# clean up the cache directory and create a new one
+cache_dir = os.path.expanduser("~/.matplotlib/tex.cache")
+shutil.rmtree(cache_dir, ignore_errors=True)
+os.makedirs(cache_dir, exist_ok=True)
 
-# 1.1 create a regular grid
-n = 32
-x = np.linspace(-2, 2, n)
-y = np.linspace(-2, 2, n)
-z = np.linspace(-2, 2, n)
+warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=UserWarning)
 
-dx = x[1] - x[0]
-dy = y[1] - y[0]
-dz = z[1] - z[0]
-X, Y, Z = np.meshgrid(x, y, z, indexing="ij")   # 'ij' so axes match (x, y, z)
+
+
+parameters = io.read_parameters_from_csv_file(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
+)
+
+if parameters['interactive']:
+    matplotlib.use("macosx")   # or "QtAgg" / "TkAgg"
+else:
+    matplotlib.use("Agg")
+
+figure_path = os.path.join(os.path.dirname(
+    os.path.abspath(__file__)), parameters['figure_name'])
+
+
+preamble = pre.figure_preamble([
+            paths.definitions_path, 
+            paths.latex_module_definitions_path,
+            paths.ale_definitions_path,
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), 
+            '../../definitions.tex')
+        ])
+
+pplt.rc['grid'] = False  # disables default gridlines
+
+
+plt.rcParams.update({
+    "pgf.texsystem": "pdflatex",
+    "pgf.preamble": preamble,
+    "text.usetex": True,
+    "text.latex.preamble": preamble,
+})
+
+
 
 '''
 the function of which the contour plots will be used
@@ -30,62 +66,65 @@ def f(x, y, z):
     b=0.5   
     c=2.0
 
-    return x**2/a**2 + y**2/b**2 +z**2/c**2
-
-'''
-`F` are the values of the function on the grid `X`, `Y`, `Z`
-F = [
-[
-    [F_000, F_001, ...],
-    [F_010, F_011, ...],
-    ...
-],
-[
-    [F_100, F_101, ...],
-    [F_110, F_111, ...],
-    ...
-],
-...
-]
-
-'''
-F = f(X, Y, Z)    # example function
-
-print(f'F = {F}')
+    return (x*y*z)**2/(1+x**2)/b**2 +z**2/c**2
 
 
- # value of `f` for the contour plots: f(x,y,z) = level
-f_0 = 1.0                                    
+# Plot
+fig = pplt.figure(figsize=np.array(parameters['figure_size']), tight=False)
 
-'''
-Extract the isosurface (vertices are returned in index units → rescale with spacing)
-`vertices` are the coordinates of the vertices of the triangiulation 
-vertices = [
-    [v_0_x, v_0_y, v_0_z],
-    [v_1_x, v_1_y, v_1_z],
-    ...
-]
+fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
 
-faces is an array in which each entry correspond to one mesh facet: each entry of `faces` contains the collection of the indices in `vertices` of the vertices of the facet
-faces = [
-    [id_0_0, id_0_1, id_0_2],
-    [id_1_0, id_1_1, id_1_2],
-    ...
-] 
-'''
+def plot_snapshot(fig, azimuth_altitude):
 
-vertices, faces, normals, values = marching_cubes(
-    F, level=f_0,
-    spacing=(dx, dy, dz)
-)
-vertices += np.array([x[0], y[0], z[0]])           # shift to physical coordinates
+    
+    # =============
+    # surface plot
+    # =============
+
+    ax = fig.axes[0]  # Use the existing axis
+    ax.set_box_aspect((1, 1, 1))
+    gr.empty_panes(ax)
+    ax.set_axis_off()
+
+    ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
 
 
-# ax.plot_trisurf(verts[:, 0], verts[:, 1], faces, verts[:, 2],
-                # cmap="viridis", linewidth=1, alpha=1, antialiased=True)
-ax.add_collection3d(Poly3DCollection(vertices[faces], alpha=0.7, edgecolor="black", lw=0.5))
 
-ax.set(xlim=(x[0], x[-1]), ylim=(y[0], y[-1]), zlim=(z[0], z[-1]),
-       xlabel="x", ylabel="y", zlabel="z")
-ax.set_box_aspect((1, 1, 1))
-plt.show()
+    r = gr.contour_plot(f, parameters['f_0'], parameters['r'], parameters['L'], parameters['n_bins'], ax,
+                        edgecolor=parameters['edge_color'],
+                        facecolor=parameters['face_color'],
+                        alpha=parameters['alpha'])
+
+    # ax.set(xlim=(r[0][0], r[0][-1]), ylim=(r[1][0], r[1][-1]), zlim=(r[2][0], r[2][-1]))
+
+
+
+    gr.plot_3d_axes(ax, 
+                        parameters['r'], 
+                        parameters['L'],
+                        axis_origin=parameters['axis_origin'],
+                        axis_label=parameters['axis_label'],
+                        axis_label_offset=parameters['axis_label_offset'],
+                        tick_label_offset=parameters['tick_label_offset'],
+                        tick_label_format=parameters['tick_label_format_3d'],
+                        tick_length=parameters['tick_length_3d'],
+                        minor_tick_length=parameters['minor_tick_length_3d'],
+                        n_minor_ticks=parameters['n_minor_ticks_3d'],
+                        font_size=parameters['font_size'],
+                        line_width=parameters['axis_line_width_3d'],
+                        plot_label_position=parameters['plot_label_offset_3d'],
+                        plot_label_font_size=parameters['plot_label_font_size']
+                        )
+
+
+if parameters['mode'] == 'figure':
+
+    plot_snapshot(fig, parameters['azimuth_altitude'])
+
+    if parameters['interactive']:
+            plt.show()
+    else:
+        plt.savefig(figure_path + "_large.pdf")
+        os.system(
+                    f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
+            )
