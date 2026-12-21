@@ -24,9 +24,9 @@ verts += np.array([x[0], y[0], z[0]])           # shift to physical coordinates
 fig = plt.figure(figsize=(6, 6))
 ax = fig.add_subplot(projection="3d")
 
-ax.plot_trisurf(verts[:, 0], verts[:, 1], faces, verts[:, 2],
-                cmap="viridis", lw=0, alpha=0.9)
-# Alternative: ax.add_collection3d(Poly3DCollection(verts[faces], alpha=0.7, edgecolor="k", lw=0.1))
+# ax.plot_trisurf(verts[:, 0], verts[:, 1], faces, verts[:, 2],
+                # cmap="viridis", linewidth=1, alpha=1, antialiased=True)
+ax.add_collection3d(Poly3DCollection(verts[faces], alpha=0.7, edgecolor="k", lw=0.1))
 
 ax.set(xlim=(x[0], x[-1]), ylim=(y[0], y[-1]), zlim=(z[0], z[-1]),
        xlabel="x", ylabel="y", zlabel="z")
