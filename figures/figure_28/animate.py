@@ -13,9 +13,13 @@ animation_path = os.path.join(os.path.dirname(os.path.abspath(
     __file__)), 'animation_' + plot.parameters['figure_name'] + '.mp4')
 
 
-print(
-    f"number of frames: {plot.parameters['number_of_frames']} \n frames per second: {plot.parameters['frames_per_second']} \n animation duration : {animation_duration_in_sec} [s]\n frame stride = {plot.parameters['frame_stride']}\n number of frames to draw ~ {int(plot.parameters['number_of_frames']/plot.parameters['frame_stride'])}",
+print(f'number of frames to draw ~ {int((plot.snapshot_max-plot.snapshot_min)/plot.parameters['frame_stride'])}',
     flush=True)
+
+
+if plot.parameters['frame_stride'] % plot.solution_parameters['print_out_stride'] != 0:
+    
+    raise RuntimeError(f'Error: Animation frame stride is not a multiple of print out stride ! \n animation frame stride = {plot.parameters["frame_stride"]} \n print out stride = {plot.solution_parameters["print_out_stride"]} \nAborting...')
 
 
 Writer = ani.writers['ffmpeg']
@@ -44,7 +48,7 @@ def update_animation(n):
     # plot.plot_snapshot(n, plot.fig, [plot.parameters['azimuth'], plot.parameters['altitude']])
 
     # plot with variable azimuth and altitude
-    plot.plot_snapshot(plot.fig, gr.azimuth_altitude(n, plot.parameters['number_of_frames'], 
+    plot.plot_snapshot(n, plot.fig, gr.azimuth_altitude(n, plot.parameters['number_of_frames'], 
                                                      [plot.parameters['azimuth_altitude_min'][0], plot.parameters['azimuth_altitude_max'][0]],
                                                     [plot.parameters['azimuth_altitude_min'][1], plot.parameters['azimuth_altitude_max'][1]]))
 
@@ -56,7 +60,7 @@ def update_animation(n):
 animation = ani.FuncAnimation(
     fig=plot.fig,
     func=update_animation,
-    frames=range(0, plot.parameters['number_of_frames'],
+    frames=range(plot.snapshot_min, plot.snapshot_max,
                  plot.parameters['frame_stride']),
     interval=30
 )

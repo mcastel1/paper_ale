@@ -1,12 +1,10 @@
-'''
-this code draws the contour plot of a function of three variables 
-'''
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import os
 import pandas as pd
 import shutil
+import sys
 import ultraplot as pplt
 import warnings
 
@@ -18,6 +16,13 @@ import system.paths as paths
 import system.utils as sys_utils
 
 
+'''
+to copy figure parameters to finite_elements
+
+    cp figures/figure_28/mesh_parameters.csv ~/Documents/finite_elements/generate_mesh/3d/box/ball/mesh_parameters.csv 
+    cp figures/figure_28/solution_parameters.csv ~/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn/parameters_bc_box_ball.csv 
+'''
+
 # clean up the cache directory and create a new one
 cache_dir = os.path.expanduser("~/.matplotlib/tex.cache")
 shutil.rmtree(cache_dir, ignore_errors=True)
@@ -25,11 +30,21 @@ os.makedirs(cache_dir, exist_ok=True)
 
 warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=UserWarning)
 
+'''
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 solution_parameters = io.read_parameters_from_csv_file('solution_parameters.csv')
+'''
+
+# 2 read data from external folder
+path = '/Users/michelecastellana/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn'
+solution_path = os.path.join(path, "solution")
+snapshot_path = os.path.join(solution_path, 'snapshots/csv')
+mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/ball/solution"
+solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_box_ball.csv'))
+
 
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
@@ -80,12 +95,12 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     data_sigma = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/sigma_n_12_{n}.csv'))
 
-    print(data_sigma[['f', ':0', ':1', ':2']].describe())
-    print(data_sigma.isna().sum())
-    print('L =', mesh_parameters['L'])
-
     sigma_min = float(np.min(data_sigma['f']))
     sigma_max = float(np.max(data_sigma['f']))
+
+    if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
+         print(f'Error: min and max of field do not bracket f_0!!')
+         sys.exit(1)
 
     f = (vec.interpolating_function_field(data_sigma))
 
