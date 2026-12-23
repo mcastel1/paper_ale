@@ -110,7 +110,7 @@ def plot_snapshot(fig, n_file):
     # 1) plot the polygon of the boundary 'ellipse_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_msh_ref)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_msh_ref)
 
     # run through points in data_boundary_vertices_ellipse (reference configuration) and add to them [U_interp_x, U_interp_y] in order to obtain the boundary polygon in the current configuration
     data_def_boundary_vertices_ellipse = []
@@ -126,7 +126,7 @@ def plot_snapshot(fig, n_file):
     # 2) plot the polygon of the boundary 'circle_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_msh_ref)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_msh_ref)
 
     # run through points in data_boundary_vertices_circle (reference configuration) and add to them [U_interp_x, U_interp_y] in order to obtain the boundary polygon in the current configuration
     data_def_boundary_vertices_circle = []
@@ -287,7 +287,7 @@ def plot_snapshot(fig, n_file):
     # 1) plot the polygon of the boundary 'ellipse_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_msh_cur)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_msh_cur)
 
     # run through points in data_boundary_vertices_ellipse (reference configuration) and add to them [U_interp_x, U_interp_y] in order to obtain the boundary polygon in the current configuration
     data_def_boundary_vertices_ellipse = []
@@ -303,7 +303,7 @@ def plot_snapshot(fig, n_file):
     # 2) plot the polygon of the boundary 'circle_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_msh_ref)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_msh_ref)
 
     # run through points in data_boundary_vertices_circle (reference configuration) and add to them [U_interp_x, U_interp_y] in order to obtain the boundary polygon in the current configuration
     data_def_boundary_vertices_circle = []

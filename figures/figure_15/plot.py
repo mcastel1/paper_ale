@@ -226,7 +226,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
     print(f"Time for block 1 = {stop_time - start_time:.2f} s", flush=True)
 
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_cur)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_cur)
 
         # 1) plot the polygon of the boundary 'ellipse_loop_id'
 
@@ -582,7 +582,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
     # 1) plot the polygon of the boundary 'ellipse_loop_id'
     #
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x_0, U_interp_y_0] = vec.interpolating_function_vector_field(data_u_cur_0)
+    [U_interp_x_0, U_interp_y_0] = vec.interpolating_function_field(data_u_cur_0)
 
 
     # run through points in data_boundary_vertices_ellipse (reference configuration) and add to them [U_interp_x_0, U_interp_y_0] in order to obtain the boundary polygon in the current configuration

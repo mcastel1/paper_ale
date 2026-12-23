@@ -157,7 +157,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # build current coordinates of mesh vertices
 
     # build two a vector field which interpolates the displacement field in data_u_msh
-    u_interp = vp.interpolating_function_vector_field(data_u)
+    u_interp = vp.interpolating_function_field(data_u)
     
     data_vertices_cur = data_vertices_ref.copy()
     for id, row in data_vertices_ref.iterrows():
