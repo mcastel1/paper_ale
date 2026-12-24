@@ -45,6 +45,7 @@ to copy files for this figure from abacus do :
 to copy parameters to reproduce this figure to finite_elements do: 
 
     cp ~/Documents/work/manuscripts/paper_ale/figures/figure_26/mesh_parameters.csv ~/Documents/finite_elements/generate_mesh/3d/box/surface/mesh_parameters.csv
+    cp ~/Documents/work/manuscripts/paper_ale/figures/figure_26/mesh/mesh.obj ~/Documents/finite_elements/generate_mesh/3d/box/surface/ 
     cp ~/Documents/work/manuscripts/paper_ale/figures/figure_26/solution_parameters.csv ~/Documents/finite_elements/fluid_structure_interaction/rigid_obstacle/monolithic/3d/parameters_bc_box_surface.csv
 '''
 
