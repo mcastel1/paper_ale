@@ -326,7 +326,7 @@ def plot_snapshot(fig, n_file,
 
 
     # store the interpolating field for the displacement into U_interp
-    [U_interp_x, U_interp_y] = vp.interpolating_function_vector_field(data_u_msh)
+    [U_interp_x, U_interp_y] = vp.interpolating_function_field(data_u_msh)
     U_interp = np.array([U_interp_x, U_interp_y], dtype=object)
 
     # plot the vector field n_cur

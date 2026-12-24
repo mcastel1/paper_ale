@@ -199,7 +199,7 @@ def plot_snapshot(fig, n_file, snapshot_label):
 
 
     # build two a vector field which interpolates the displacement field in data_u_msh
-    [U_interp_x, U_interp_y] = vec.interpolating_function_vector_field(data_u_cur)
+    [U_interp_x, U_interp_y] = vec.interpolating_function_field(data_u_cur)
 
         # 1) plot the polygon of the boundary 'ellipse_loop_id'
 
