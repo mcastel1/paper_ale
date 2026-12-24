@@ -54,23 +54,22 @@ os.makedirs(cache_dir, exist_ok=True)
 
 warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=UserWarning)
 
-
+'''
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 mesh_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solution")
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 solution_parameters = io.read_parameters_from_csv_file('solution_parameters.csv')
-
-
 '''
+
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn'
 solution_path = os.path.join(path, "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv')
 mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/ball/solution"
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_box_ball.csv'))
-'''
+
 
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
@@ -166,7 +165,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     
     if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
-         print(f'Error: min and max of field do not bracket f_0!!')
+         print(f'Error: min and max of field do not bracket f_0!!\n f_min = {sigma_min}, f_max = {sigma_max}, f_0 = {parameters["f_0"]
+         }')
          sys.exit(1)
 
     f = (vec.interpolating_function_field(data_sigma))
