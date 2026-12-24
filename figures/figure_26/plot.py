@@ -63,9 +63,7 @@ warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
 )
-mesh_parameters = io.read_parameters_from_csv_file(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh_parameters.csv")
-)
+
 
 
 if parameters['interactive']:
@@ -91,12 +89,29 @@ plt.rcParams.update({
 })
 
 
-
+'''
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
+snapshot_path = os.path.join(solution_path, 'snapshots')
+snapshot_csv_path = os.path.join(snapshot_path, 'csv')
+mesh_path = os.path.join(path, 'mesh')
+'''
+
+# 2 read data from external folder
+path = '/Users/michelecastellana/Documents/finite_elements/fluid_structure_interaction/rigid_obstacle/monolithic/3d'
+solution_path = os.path.join(path, "solution")
+snapshot_path = os.path.join(solution_path, 'snapshots')
+snapshot_csv_path = os.path.join(snapshot_path, 'csv')
+mesh_path = '/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/surface'
+
+
+mesh_parameters = io.read_parameters_from_csv_file(
+    os.path.join(mesh_path, "mesh_parameters.csv")
+)
+
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(solution_path, 'solution_metadata.csv'))
+
 
 if parameters['frame_stride'] % solution_parameters['print_out_stride'] != 0:
     
@@ -114,7 +129,7 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   wspace=parameters['wspace'],
                   hspace=parameters['hspace'])
 
-snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_path)
+snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_csv_path)
 number_of_frames = snapshot_max - snapshot_min + 1
 
 if parameters['mode'] == 'animation':
@@ -123,7 +138,7 @@ if parameters['mode'] == 'animation':
     # v
     norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
                                           snapshot_max, parameters['frame_stride'],
-                                          snapshot_path, 'def_v_n_',
+                                          snapshot_csv_path, 'def_v_n_',
                                           parameters['n_bins_v'],
                                           [mesh_parameters['r'], mesh_parameters['L']]
                                           )
@@ -152,9 +167,9 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # `n` corresponding to the last remesh
     n_last_remesh = int(solution_parameters['remesh_stride'] * np.floor(float(n)/solution_parameters['remesh_stride']))
 
-    data_u = pd.read_csv(os.path.join(snapshot_path, f'u_n_{n}.csv'))
+    data_u = pd.read_csv(os.path.join(snapshot_csv_path, f'u_n_{n}.csv'))
 
-    mesh_ref_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"solution/snapshots/mesh/mesh_n_{n_last_remesh}")
+    mesh_ref_path = os.path.join(snapshot_path, f"mesh/mesh_n_{n_last_remesh}")
 
     # reference coordinates of mesh vertices
     data_vertices_ref = pd.read_csv(os.path.join(mesh_ref_path, "vertices.csv")).set_index('id')
