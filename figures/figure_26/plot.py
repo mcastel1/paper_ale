@@ -21,11 +21,11 @@ import graphics.vector_plot as vp
 '''
 to copy files for this figure from abacus do :
 
-    INPUT_PATH="rigid_obstacle_monolithic_3d_propeller_3"
+    INPUT_PATH="rigid_obstacle_mon_3d_free_1"
     OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
     SNAPSHOT_MIN="0"
     SNAPSHOT_MAX="1000000"
-    STRIDE="100" 
+    STRIDE="1" 
     cd $OUTPUT_PATH/../
     rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
     mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/

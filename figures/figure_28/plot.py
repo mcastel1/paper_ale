@@ -25,7 +25,7 @@ to copy files for this figure from abacus do :
     OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_28/"
     SNAPSHOT_MIN="0"
     SNAPSHOT_MAX="1000000"
-    STRIDE="1000" 
+    STRIDE="100" 
     cd $OUTPUT_PATH/../
     rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
     mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
@@ -54,23 +54,22 @@ os.makedirs(cache_dir, exist_ok=True)
 
 warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=UserWarning)
 
-'''
+
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 mesh_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solution")
 solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
 solution_parameters = io.read_parameters_from_csv_file('solution_parameters.csv')
-'''
 
+'''
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn'
 solution_path = os.path.join(path, "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots/csv')
 mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/ball/solution"
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_box_ball.csv'))
-
-
+'''
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
 )
@@ -152,7 +151,15 @@ tetrahedron_edge_data_frame = pd.DataFrame({
 
 
 # Plot
-fig = pplt.figure(figsize=np.array(parameters['figure_size']), tight=False)
+fig = pplt.figure(figsize=np.array(parameters['figure_size']), 
+                left=parameters['figure_margin'][0][0],
+                right=parameters['figure_margin'][0][1],
+                bottom=parameters['figure_margin'][1][1],
+                top=parameters['figure_margin'][1][0],
+                wspace=parameters['wspace'],
+                hspace=parameters['hspace'],
+                tight=False
+                )
 
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
 
@@ -169,7 +176,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
          }')
          sys.exit(1)
 
-    f = (vec.interpolating_function_field(data_sigma))
+    f = vec.interpolating_function_field(data_sigma)
 
 
 
@@ -189,10 +196,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
     gr.contour_plot(f, parameters['f_0'], [0, 0, 0], mesh_parameters['L'], parameters['n_bins'], ax,
                         edgecolor=parameters['edge_color'],
                         facecolor=parameters['face_color'],
-                        alpha=parameters['alpha'])
+                        alpha=parameters['alpha_f'])
 
     # plot the tetrahedron mesh of surface in the current configuration
-    gr.plot_mesh(ax, tetrahedron_edge_data_frame, parameters['mesh_line_width'], parameters['mesh_color'], parameters['alpha'], zorder=1)
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame, parameters['mesh_line_width'], parameters['mesh_color'], parameters['alpha_mesh'])
 
     gr.plot_3d_axes(ax, 
                         [0]*3, 
@@ -202,8 +209,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
                         axis_label_offset=parameters['axis_label_offset'],
                         tick_label_offset=parameters['tick_label_offset'],
                         tick_label_format=parameters['tick_label_format_3d'],
-                        tick_length=parameters['tick_length_3d'],
-                        minor_tick_length=parameters['minor_tick_length_3d'],
+                        tick_length=parameters['tick_length'],
+                        minor_tick_length=parameters['minor_tick_length'],
                         n_minor_ticks=parameters['n_minor_ticks_3d'],
                         font_size=parameters['font_size'],
                         line_width=parameters['axis_line_width_3d'],
