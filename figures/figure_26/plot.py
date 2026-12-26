@@ -379,6 +379,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # select from data_v_raw only data which belong to box_volume_id
     data_v = data_v[data_v['tag'] == mesh_parameters['box_volume_id']]
 
+    # boundaries of the points in `data_vertices_ref`
     min_max = [[min(data_vertices_ref[":0"]),max(data_vertices_ref[":0"])],[min(data_vertices_ref[":1"]),max(data_vertices_ref[":1"])],[min(data_vertices_ref[":2"]),max(data_vertices_ref[":2"])]]
 
 

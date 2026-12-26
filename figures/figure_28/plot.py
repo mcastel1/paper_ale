@@ -8,6 +8,7 @@ import sys
 import ultraplot as pplt
 import warnings
 
+import calculus.utils as cal
 import list.column_labels as clab
 import constants.utils as const
 import graphics.utils as gr
@@ -57,19 +58,22 @@ warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=
 
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
-mesh_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solution")
-solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
-solution_parameters = io.read_parameters_from_csv_file('solution_parameters.csv')
+mesh_path = os.path.join(path, "mesh/solution")
+solution_parameters = io.read_parameters_from_csv_file(os.path.join(path,'solution_parameters.csv'))
 
 '''
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn'
-solution_path = os.path.join(path, "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots/csv')
 mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/ball/solution"
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_box_ball.csv'))
 '''
+
+solution_path = os.path.join(path, "solution")
+snapshot_path = os.path.join(solution_path, 'snapshots')
+snapshot_csv_path = os.path.join(solution_path, 'snapshots/csv/')
+
+
+
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
 )
@@ -105,7 +109,7 @@ plt.rcParams.update({
     "text.latex.preamble": preamble,
 })
 
-snapshot_min, snapshot_max = sys_utils.n_min_max('sigma_n_12_', snapshot_path)
+snapshot_min, snapshot_max = sys_utils.n_min_max('sigma_n_12_', snapshot_csv_path)
 
 # reference coordinates of mesh vertices
 data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
@@ -161,15 +165,39 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                 tight=False
                 )
 
+if parameters['mode'] == 'animation':
+    # I am plotting the animation -> select min and max as the global min and max across files
+
+    # v
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+                                          snapshot_max, parameters['frame_stride'],
+                                          snapshot_csv_path, 'v_n_',
+                                          parameters['n_bins_v'],
+                                          [[0] * 3, mesh_parameters['L']]
+                                          )
+
 fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
+
+v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
+                                parameters['v_colorbar_position'][1],
+                                parameters['v_colorbar_size'][0],
+                                parameters['v_colorbar_size'][1]])
+
+v_colorbar = None
+
 
 def plot_snapshot(n, fig, azimuth_altitude):
 
+    global v_colorbar
+
+    # boundaries of the points in `data_vertices`
+    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
+
+    data_v = pd.read_csv(os.path.join(snapshot_csv_path, f'v_n_{n}.csv'))
     data_sigma = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/sigma_n_12_{n}.csv'))
 
     sigma_min = float(np.min(data_sigma['f']))
     sigma_max = float(np.max(data_sigma['f']))
-
     
     if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
          print(f'Error: min and max of field do not bracket f_0!!\n f_min = {sigma_min}, f_max = {sigma_max}, f_0 = {parameters["f_0"]
@@ -178,6 +206,12 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     f = vec.interpolating_function_field(data_sigma)
 
+    X, V, grid_norm_v, _, _, _ = vec.interpolate_vector_field(
+        data_v,
+        [min_max[0][0], min_max[1][0], min_max[2][0]],
+        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+        parameters['n_bins_v']
+    )
 
 
     # =============
