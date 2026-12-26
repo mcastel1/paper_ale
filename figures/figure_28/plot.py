@@ -8,6 +8,7 @@ import sys
 import ultraplot as pplt
 import warnings
 
+import calculus.utils as cal
 import list.column_labels as clab
 import constants.utils as const
 import graphics.utils as gr
@@ -57,19 +58,22 @@ warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=
 
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
-mesh_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "mesh/solution")
-solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots/csv/')
-solution_parameters = io.read_parameters_from_csv_file('solution_parameters.csv')
+mesh_path = os.path.join(path, "mesh/solution")
+solution_parameters = io.read_parameters_from_csv_file(os.path.join(path,'solution_parameters.csv'))
 
 '''
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/dynamics/channel_with_cylinder_flat_cn'
-solution_path = os.path.join(path, "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots/csv')
 mesh_path = "/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/ball/solution"
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(path, 'parameters_bc_box_ball.csv'))
 '''
+
+solution_path = os.path.join(path, "solution")
+snapshot_path = os.path.join(solution_path, 'snapshots')
+snapshot_csv_path = os.path.join(solution_path, 'snapshots/csv/')
+
+
+
 parameters = io.read_parameters_from_csv_file(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
 )
@@ -105,7 +109,7 @@ plt.rcParams.update({
     "text.latex.preamble": preamble,
 })
 
-snapshot_min, snapshot_max = sys_utils.n_min_max('sigma_n_12_', snapshot_path)
+snapshot_min, snapshot_max = sys_utils.n_min_max('sigma_n_12_', snapshot_csv_path)
 
 # reference coordinates of mesh vertices
 data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('id')
@@ -158,18 +162,44 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                 top=parameters['figure_margin'][1][0],
                 wspace=parameters['wspace'],
                 hspace=parameters['hspace'],
-                tight=False
+                tight=False,
+                share=False
                 )
 
-fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
+if parameters['mode'] == 'animation':
+    # I am plotting the animation -> select min and max as the global min and max across files
+
+    # v
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+                                          snapshot_max, parameters['frame_stride'],
+                                          snapshot_csv_path, 'v_n_',
+                                          parameters['n_bins_v'],
+                                          [[0] * 3, mesh_parameters['L']]
+                                          )
+
+fig.add_subplot(2, 1, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(2, 1, 2, projection="3d", auto_add_to_figure=False)
+
+v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
+                                parameters['v_colorbar_position'][1],
+                                parameters['v_colorbar_size'][0],
+                                parameters['v_colorbar_size'][1]])
+
+v_colorbar = None
+
 
 def plot_snapshot(n, fig, azimuth_altitude):
 
+    global v_colorbar
+
+    # boundaries of the points in `data_vertices`
+    min_max = [[min(data_vertices[":0"]),max(data_vertices[":0"])],[min(data_vertices[":1"]),max(data_vertices[":1"])],[min(data_vertices[":2"]),max(data_vertices[":2"])]]
+
+    data_v = pd.read_csv(os.path.join(snapshot_csv_path, f'v_n_{n}.csv'))
     data_sigma = pd.read_csv(os.path.join(solution_path, f'snapshots/csv/sigma_n_12_{n}.csv'))
 
     sigma_min = float(np.min(data_sigma['f']))
     sigma_max = float(np.max(data_sigma['f']))
-
     
     if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
          print(f'Error: min and max of field do not bracket f_0!!\n f_min = {sigma_min}, f_max = {sigma_max}, f_0 = {parameters["f_0"]
@@ -178,10 +208,18 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     f = vec.interpolating_function_field(data_sigma)
 
+    X, V, grid_norm_v, _, _, _ = vec.interpolate_vector_field(
+        data_v,
+        [min_max[0][0], min_max[1][0], min_max[2][0]],
+        [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+        parameters['n_bins_v']
+    )
+
+    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
 
     # =============
-    # contour plot of sigma
+    # sigma plot
     # =============
 
     ax = fig.axes[0]  # Use the existing axis
@@ -218,6 +256,61 @@ def plot_snapshot(n, fig, azimuth_altitude):
                         plot_label_font_size=parameters['plot_label_font_size']
                         )
 
+
+    # =============
+    # v plot
+    # =============
+
+    ax = fig.axes[1]  # Use the existing axis
+    ax.set_box_aspect(mesh_parameters['L'])
+    gr.empty_panes(ax)
+    ax.set_axis_off()
+
+    ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
+
+
+
+    # plot the tetrahedron mesh of surface in the current configuration
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame, parameters['mesh_line_width'], parameters['mesh_color'], parameters['alpha_mesh'])
+
+    # plot velocity of fluid
+    vec.plot_3d_vector_field(ax, X, V,
+                             parameters['shaft_length'],
+                             parameters['head_over_shaft_length'],
+                             parameters['arrow_head_angle'],
+                             parameters['arrow_line_width'],
+                             color='color_from_map',
+                             threshold_arrow_length=parameters['threshold_arrow_length'])
+
+    if v_colorbar is None:
+
+        # first frame: create with real data, axis already positioned by ProPlot
+        v_colorbar, _ = gr.cb.make_colorbar(fig, grid_norm_v, norm_v_min_max[0], norm_v_min_max[1],
+                        parameters['v_colorbar_position'], parameters['v_colorbar_size'],
+                        label_pad=parameters['colorbar_label_offset'],
+                        label=parameters['v_colorbar_axis_label'],
+                        font_size=parameters['color_map_font_size'],
+                        tick_label_offset=parameters['v_colorbar_tick_label_offset'],
+                        tick_length=parameters['v_colorbar_tick_length'],
+                        axis=v_colorbar_axis
+                        )
+
+    gr.plot_3d_axes(ax, 
+                        [0]*3, 
+                        mesh_parameters['L'],
+                        axis_origin=parameters['axis_origin'],
+                        axis_label=parameters['axis_label'],
+                        axis_label_offset=parameters['axis_label_offset'],
+                        tick_label_offset=parameters['tick_label_offset'],
+                        tick_label_format=parameters['tick_label_format_3d'],
+                        tick_length=parameters['tick_length'],
+                        minor_tick_length=parameters['minor_tick_length'],
+                        n_minor_ticks=parameters['n_minor_ticks_3d'],
+                        font_size=parameters['font_size'],
+                        line_width=parameters['axis_line_width_3d'],
+                        plot_label_position=parameters['plot_label_offset_3d'],
+                        plot_label_font_size=parameters['plot_label_font_size']
+                        )
 
 if parameters['mode'] == 'figure':
 
