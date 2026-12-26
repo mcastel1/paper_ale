@@ -89,7 +89,8 @@ fig = pplt.figure(
     top=parameters['figure_margin'][1][0],
     bottom=parameters['figure_margin'][1][1],
     wspace=parameters['wspace'],
-    hspace=parameters['hspace'])
+    hspace=parameters['hspace']
+    )
 
 
 # pre-create subplots and axes

@@ -162,7 +162,8 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                 top=parameters['figure_margin'][1][0],
                 wspace=parameters['wspace'],
                 hspace=parameters['hspace'],
-                tight=False
+                tight=False,
+                share=False
                 )
 
 if parameters['mode'] == 'animation':
@@ -176,7 +177,8 @@ if parameters['mode'] == 'animation':
                                           [[0] * 3, mesh_parameters['L']]
                                           )
 
-fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(2, 1, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(2, 1, 2, projection="3d", auto_add_to_figure=False)
 
 v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
                                 parameters['v_colorbar_position'][1],
@@ -213,9 +215,11 @@ def plot_snapshot(n, fig, azimuth_altitude):
         parameters['n_bins_v']
     )
 
+    norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
+
 
     # =============
-    # contour plot of sigma
+    # sigma plot
     # =============
 
     ax = fig.axes[0]  # Use the existing axis
@@ -252,6 +256,61 @@ def plot_snapshot(n, fig, azimuth_altitude):
                         plot_label_font_size=parameters['plot_label_font_size']
                         )
 
+
+    # =============
+    # v plot
+    # =============
+
+    ax = fig.axes[1]  # Use the existing axis
+    ax.set_box_aspect(mesh_parameters['L'])
+    gr.empty_panes(ax)
+    ax.set_axis_off()
+
+    ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
+
+
+
+    # plot the tetrahedron mesh of surface in the current configuration
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame, parameters['mesh_line_width'], parameters['mesh_color'], parameters['alpha_mesh'])
+
+    # plot velocity of fluid
+    vec.plot_3d_vector_field(ax, X, V,
+                             parameters['shaft_length'],
+                             parameters['head_over_shaft_length'],
+                             parameters['arrow_head_angle'],
+                             parameters['arrow_line_width'],
+                             color='color_from_map',
+                             threshold_arrow_length=parameters['threshold_arrow_length'])
+
+    if v_colorbar is None:
+
+        # first frame: create with real data, axis already positioned by ProPlot
+        v_colorbar, _ = gr.cb.make_colorbar(fig, grid_norm_v, norm_v_min_max[0], norm_v_min_max[1],
+                        parameters['v_colorbar_position'], parameters['v_colorbar_size'],
+                        label_pad=parameters['colorbar_label_offset'],
+                        label=parameters['v_colorbar_axis_label'],
+                        font_size=parameters['color_map_font_size'],
+                        tick_label_offset=parameters['v_colorbar_tick_label_offset'],
+                        tick_length=parameters['v_colorbar_tick_length'],
+                        axis=v_colorbar_axis
+                        )
+
+    gr.plot_3d_axes(ax, 
+                        [0]*3, 
+                        mesh_parameters['L'],
+                        axis_origin=parameters['axis_origin'],
+                        axis_label=parameters['axis_label'],
+                        axis_label_offset=parameters['axis_label_offset'],
+                        tick_label_offset=parameters['tick_label_offset'],
+                        tick_label_format=parameters['tick_label_format_3d'],
+                        tick_length=parameters['tick_length'],
+                        minor_tick_length=parameters['minor_tick_length'],
+                        n_minor_ticks=parameters['n_minor_ticks_3d'],
+                        font_size=parameters['font_size'],
+                        line_width=parameters['axis_line_width_3d'],
+                        plot_label_position=parameters['plot_label_offset_3d'],
+                        plot_label_font_size=parameters['plot_label_font_size']
+                        )
 
 if parameters['mode'] == 'figure':
 
