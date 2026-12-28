@@ -160,8 +160,8 @@ if parameters['mode'] == 'animation':
 
 
 # create axes
-fig.add_subplot(2, 1, 1, projection="3d", auto_add_to_figure=False)
-fig.add_subplot(2, 1, 2, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(1, 2, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(1, 2, 2, projection="3d", auto_add_to_figure=False)
 
 v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
                                 parameters['v_colorbar_position'][1],
@@ -208,7 +208,10 @@ def plot_snapshot(n, fig, azimuth_altitude):
     sigma_min = float(np.min(data_sigma['f']))
     sigma_max = float(np.max(data_sigma['f']))
 
-    if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
+    # sigma_0 = parameters['sigma_0']
+    sigma_0 = (sigma_min+sigma_max)/2.0
+
+    if ((sigma_0 < sigma_max) and (sigma_0 > sigma_min)) is False:
         print(f'Error: min and max of field do not bracket f_0!!\n f_min = {sigma_min}, f_max = {sigma_max}, f_0 = {parameters["f_0"]
         }')
         sys.exit(1)
@@ -464,7 +467,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
     # 1. make contour plot wrt f_0
-    gr.contour_plot(f, parameters['f_0'], mesh_parameters['r'], mesh_parameters['L'], parameters['n_bins_sigma'], ax,
+    gr.contour_plot(f, sigma_0, mesh_parameters['r'], mesh_parameters['L'], parameters['n_bins_sigma'], ax,
                         edgecolor=parameters['edge_color'],
                         facecolor=parameters['face_color'],
                         alpha=parameters['alpha_sigma'])
@@ -504,10 +507,13 @@ if parameters['mode'] == 'figure':
     if parameters['interactive']:
         plt.show()
     else:
-        plt.savefig(figure_path + "_large.pdf")
-        os.system(
-            f'magick -density {parameters["compression_density"]} {figure_path}_large.pdf -quality {parameters["compression_quality"]} -compress JPEG {figure_path}.pdf'
-        )
+
+        # rasterize only the 3d content; text and colorbar stay vector
+        for ax in fig.axes[:2]:
+            for artist in [*ax.collections, *ax.lines, *ax.patches]:
+                artist.set_rasterized(True)
+
+        fig.savefig(figure_path + ".pdf", dpi=parameters['compression_density'])
     
 
 
