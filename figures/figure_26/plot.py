@@ -137,7 +137,16 @@ if parameters['mode'] == 'animation':
     # I am plotting the animation -> select min and max as the global min and max across files
 
     # v
-    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+    # 1. determine `norm_v_min_max` across all snapshots
+    # norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+    #                                       snapshot_max, parameters['frame_stride'],
+    #                                       snapshot_csv_path, 'def_v_n_',
+    #                                       parameters['n_bins_v'],
+    #                                       [mesh_parameters['r'], mesh_parameters['L']]
+    #   )
+
+    # 2. determine `norm_v_min_max` from last snapshot
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_max,
                                           snapshot_max, parameters['frame_stride'],
                                           snapshot_csv_path, 'def_v_n_',
                                           parameters['n_bins_v'],
