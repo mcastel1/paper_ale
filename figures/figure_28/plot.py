@@ -22,11 +22,11 @@ import system.utils as sys_utils
 '''
 to copy files for this figure from abacus do :
 
-    INPUT_PATH="box_ball_1"
+    INPUT_PATH="box_ball_3"
     OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_28/"
     SNAPSHOT_MIN="0"
     SNAPSHOT_MAX="1000000"
-    STRIDE="100" 
+    STRIDE="1" 
     cd $OUTPUT_PATH/../
     rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
     mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
@@ -59,7 +59,6 @@ warnings.filterwarnings("ignore", message=".*Z contains NaN values.*", category=
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
 mesh_path = os.path.join(path, "mesh/solution")
-solution_parameters = io.read_parameters_from_csv_file(os.path.join(path,'solution_parameters.csv'))
 
 '''
 # 2 read data from external folder
@@ -74,12 +73,13 @@ snapshot_csv_path = os.path.join(solution_path, 'snapshots/csv/')
 
 
 
-parameters = io.read_parameters_from_csv_file(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv")
-)
-mesh_parameters = io.read_parameters_from_csv_file(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "mesh_parameters.csv")
-)
+
+
+solution_parameters = io.read_parameters_from_csv_file(os.path.join(solution_path,'solution_metadata.csv'))
+mesh_parameters = io.read_parameters_from_csv_file(os.path.join(mesh_path, "mesh_metadata.csv"))
+
+
+parameters = io.read_parameters_from_csv_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), "parameters.csv"))
 
 
 if parameters['interactive']:
@@ -230,11 +230,17 @@ def plot_snapshot(n, fig, azimuth_altitude):
     ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
 
 
-
+    # 1. make contour plot wrt f_0
     gr.contour_plot(f, parameters['f_0'], [0, 0, 0], mesh_parameters['L'], parameters['n_bins'], ax,
                         edgecolor=parameters['edge_color'],
                         facecolor=parameters['face_color'],
                         alpha=parameters['alpha_f'])
+
+    # 2. make contour plot wrt (min+max)/2
+    # gr.contour_plot(f, (sigma_min+sigma_max)/2, [0, 0, 0], mesh_parameters['L'], parameters['n_bins'], ax,
+    #                     edgecolor=parameters['edge_color'],
+    #                     facecolor=parameters['face_color'],
+    #                     alpha=parameters['alpha_f'])
 
     # plot the tetrahedron mesh of surface in the current configuration
     gr.plot_mesh(ax, tetrahedron_edge_data_frame, parameters['mesh_line_width'], parameters['mesh_color'], parameters['alpha_mesh'])

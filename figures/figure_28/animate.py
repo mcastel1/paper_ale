@@ -35,6 +35,8 @@ def update_animation(n):
     # clear only the major axes of the plot. The colorbar axes need not be cleaned because make_colorbar already clears them
     for ax in plot.fig.axes[:2]:
         ax.clear()
+        # clear() resets the background to opaque white, which would hide the overlapping axes
+        ax.patch.set_visible(False)
 
     # Clear text objects (the snapshot label accumulates)
     for txt in plot.fig.texts[:]:
