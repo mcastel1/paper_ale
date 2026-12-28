@@ -23,7 +23,7 @@ import graphics.vector_plot as vp
 '''
 to copy files for this figure from abacus do :
 
-    INPUT_PATH="rigid_obstacle_mon_3d_free_1"
+    INPUT_PATH="rigid_obstacle_mon_3d_free_2"
     OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_26/"
     SNAPSHOT_MIN="0"
     SNAPSHOT_MAX="1000000"
@@ -134,7 +134,7 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                 )   
 
 snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_csv_path)
-snapshot_max = parameters['snapshot_to_plot']
+# snapshot_max = parameters['snapshot_to_plot']
 
 number_of_frames = snapshot_max - snapshot_min + 1
 
@@ -451,7 +451,9 @@ def plot_snapshot(n, fig, azimuth_altitude):
                     font_size=parameters['font_size'],
                     line_width=parameters['axis_line_width_3d'],
                     plot_label_position=parameters['plot_label_offset_3d'],
-                    plot_label_font_size=parameters['plot_label_font_size'])
+                    plot_label_font_size=parameters['plot_label_font_size'],
+                    colorbar_axis=v_colorbar_axis,
+                    colorbar_axis_offset=parameters['v_colorbar_axis_offset'])
 
 
     # =============
@@ -500,8 +502,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 if parameters['mode'] == 'figure':
 
-    plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
-    # plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
+    # plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
+    plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
 
 
     if parameters['interactive']:

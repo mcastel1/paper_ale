@@ -19,9 +19,10 @@ print(
 
 
 Writer = ani.writers['ffmpeg']
-writer = Writer(fps=plot.parameters['frames_per_second'], metadata=dict(
-    artist='Michele'), bitrate=(int)(plot.parameters['bit_rate']))
-
+writer = Writer(fps=plot.parameters['frames_per_second'],
+                metadata=dict(artist='Michele'),
+                codec='libx264',
+                extra_args=['-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'])
 
 def update_animation(n):
 
