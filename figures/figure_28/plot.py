@@ -9,8 +9,6 @@ import ultraplot as pplt
 import warnings
 
 import calculus.utils as cal
-import list.column_labels as clab
-import constants.utils as const
 import graphics.utils as gr
 import graphics.vector_plot as vec
 import input_output.utils as io
@@ -137,7 +135,7 @@ if parameters['mode'] == 'animation':
     # I am plotting the animation -> select min and max as the global min and max across files
 
     # v
-    # CHANGE the frist `snapshot_max` here
+    # CHANGE the first `snapshot_max` here
     norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_max,
                                           snapshot_max, parameters['frame_stride'],
                                           snapshot_csv_path, 'v_n_',
