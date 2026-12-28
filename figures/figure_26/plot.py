@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 import pandas as pd
+import re
 import ultraplot as pplt
 import shutil
 import warnings
@@ -89,28 +90,28 @@ plt.rcParams.update({
 })
 
 
-'''
+
 # 1. read data from local folder 
 path = os.path.dirname( os.path.abspath(__file__))
-solution_path = os.path.join(os.path.dirname( os.path.abspath(__file__)), "solution")
-snapshot_path = os.path.join(solution_path, 'snapshots')
-snapshot_csv_path = os.path.join(snapshot_path, 'csv')
 mesh_path = os.path.join(path, 'mesh')
-'''
+mesh_solution_path = os.path.join(mesh_path, 'solution')
 
+
+'''
 # 2 read data from external folder
 path = '/Users/michelecastellana/Documents/finite_elements/fluid_structure_interaction/rigid_obstacle/monolithic/3d'
+mesh_path = '/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/surface'
+'''
+
 solution_path = os.path.join(path, "solution")
 snapshot_path = os.path.join(solution_path, 'snapshots')
+solution_mesh_path = os.path.join(snapshot_path, "mesh")
 snapshot_csv_path = os.path.join(snapshot_path, 'csv')
-mesh_path = '/Users/michelecastellana/Documents/finite_elements/generate_mesh/3d/box/surface'
 
 
-mesh_parameters = io.read_parameters_from_csv_file(
-    os.path.join(mesh_path, "mesh_parameters.csv")
-)
 
 solution_parameters = io.read_parameters_from_csv_file(os.path.join(solution_path, 'solution_metadata.csv'))
+mesh_parameters = io.read_parameters_from_csv_file(os.path.join(mesh_solution_path, "mesh_metadata.csv"))
 
 
 if parameters['frame_stride'] % solution_parameters['print_out_stride'] != 0:
@@ -130,13 +131,24 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   hspace=parameters['hspace'])
 
 snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_csv_path)
+snapshot_max = parameters['snapshot_to_plot']
+
 number_of_frames = snapshot_max - snapshot_min + 1
 
 if parameters['mode'] == 'animation':
     # I am plotting the animation -> select min and max as the global min and max across files
 
     # v
-    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+    # 1. determine `norm_v_min_max` across all snapshots
+    # norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_min,
+    #                                       snapshot_max, parameters['frame_stride'],
+    #                                       snapshot_csv_path, 'def_v_n_',
+    #                                       parameters['n_bins_v'],
+    #                                       [mesh_parameters['r'], mesh_parameters['L']]
+    #   )
+
+    # 2. determine `norm_v_min_max` from last snapshot
+    norm_v_min_max = cal.min_max_interpolated_vector_field(snapshot_max,
                                           snapshot_max, parameters['frame_stride'],
                                           snapshot_csv_path, 'def_v_n_',
                                           parameters['n_bins_v'],
@@ -152,6 +164,18 @@ v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
                                 parameters['v_colorbar_size'][0],
                                 parameters['v_colorbar_size'][1]])
 
+
+def last_remesh_step(folder, step):
+    """Return the largest k <= step such that folder/mesh_n_k exists, or None if there is none."""
+    steps = (
+        int(m.group(1))
+        for name in os.listdir(folder)
+        if (m := re.fullmatch(r'mesh_n_(\d+)', name))
+    )
+    return max((k for k in steps if k <= step), default=None)
+
+
+
 v_colorbar = None
 # initialize to `None` quantitites needed to plot the mesh
 tetrahedron_edge_data_frame_cur = None
@@ -160,12 +184,16 @@ box_tetrahedron_edge_rows = None
 surface_tetrahedra_ref = None
 box_tetrahedra_ref = None
 
+n_last_remeesh = 0
+
 def plot_snapshot(n, fig, azimuth_altitude):
 
     global v_colorbar, tetrahedron_edge_data_frame_cur, surface_tetrahedron_edge_rows, box_tetrahedron_edge_rows, surface_tetrahedra_ref, box_tetrahedra_ref
 
     # `n` corresponding to the last remesh
-    n_last_remesh = int(solution_parameters['remesh_stride'] * np.floor(float(n)/solution_parameters['remesh_stride']))
+    # n_last_remesh = int(solution_parameters['remesh_stride'] * np.floor(float(n)/solution_parameters['remesh_stride']))
+    n_last_remesh = last_remesh_step(solution_mesh_path, n)
+
 
     data_u = pd.read_csv(os.path.join(snapshot_csv_path, f'u_n_{n}.csv'))
 
@@ -436,6 +464,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # plot the tetrahedron mesh of box  
     gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['box_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
+    print('|v| min, max =', np.nanmin(grid_norm_v), np.nanmax(grid_norm_v))
+    print(f'threshold arrow length = {parameters["threshold_arrow_length"]}')
 
     # plot velocity of fluid
     vec.plot_3d_vector_field(ax, X, V,
@@ -480,8 +510,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 if parameters['mode'] == 'figure':
 
-    # plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
-    plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
+    plot_snapshot(parameters['snapshot_to_plot'], fig, [parameters['azimuth'], parameters['altitude']])
+    # plot_snapshot(snapshot_max, fig, [parameters['azimuth'], parameters['altitude']])
 
 
     if parameters['interactive']:
