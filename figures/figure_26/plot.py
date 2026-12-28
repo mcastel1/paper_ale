@@ -412,8 +412,6 @@ def plot_snapshot(n, fig, azimuth_altitude):
     # plot the tetrahedron mesh of box  
     gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['box_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
 
-    print('|v| min, max =', np.nanmin(grid_norm_v), np.nanmax(grid_norm_v))
-    print(f'threshold arrow length = {parameters["threshold_arrow_length"]}')
 
     # plot velocity of fluid
     vec.plot_3d_vector_field(ax, X, V,
@@ -466,7 +464,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
     # 1. make contour plot wrt f_0
-    gr.contour_plot(f, parameters['f_0'], mesh_parameters['r'], mesh_parameters['L'], parameters['n_bins'], ax,
+    gr.contour_plot(f, parameters['f_0'], mesh_parameters['r'], mesh_parameters['L'], parameters['n_bins_sigma'], ax,
                         edgecolor=parameters['edge_color'],
                         facecolor=parameters['face_color'],
                         alpha=parameters['alpha_sigma'])
