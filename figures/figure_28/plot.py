@@ -117,41 +117,8 @@ data_vertices = pd.read_csv(os.path.join(mesh_path, "vertices.csv")).set_index('
 # load the data on the tetrahedra of the mesh: each tetrahedron is a list of four vertex labels, labelled as in `data_vertices`: these vertices delimit the tetrahedron
 data_tetrahedra = pd.read_csv(os.path.join(mesh_path, "tetrahedra.csv"))
 
-tetrahedra_coordinates = []
-for i in range(len(data_tetrahedra)):
-    
-    p_1_tag = data_tetrahedra['p_1'][i]
-    p_2_tag = data_tetrahedra['p_2'][i]
-    p_3_tag = data_tetrahedra['p_3'][i]
-    p_4_tag = data_tetrahedra['p_4'][i]
 
-    tetrahedra_coordinates.append([
-        [data_vertices[':0'][p_1_tag], data_vertices[':1'][p_1_tag], data_vertices[':2'][p_1_tag]], 
-        [data_vertices[':0'][p_2_tag], data_vertices[':1'][p_2_tag], data_vertices[':2'][p_2_tag]],
-        [data_vertices[':0'][p_3_tag], data_vertices[':1'][p_3_tag], data_vertices[':2'][p_3_tag]],
-        [data_vertices[':0'][p_4_tag], data_vertices[':1'][p_4_tag], data_vertices[':2'][p_4_tag]]
-        ])
-
-tetrahedra_coordinates = np.array(tetrahedra_coordinates)
-
-tetrahedron_start = []
-tetrahedron_end = []
-for tetrahedron in tetrahedra_coordinates:      
-    for a, b in const.tetrahedron_edge_pairs:
-        tetrahedron_start.append(tetrahedron[a])
-        tetrahedron_end.append(tetrahedron[b])
-
-tetrahedron_start = np.array(tetrahedron_start)                 
-tetrahedron_end   = np.array(tetrahedron_end)
-
-tetrahedron_edge_data_frame = pd.DataFrame({
-        clab.label_start_x_column: tetrahedron_start[:, 0],
-        clab.label_start_y_column: tetrahedron_start[:, 1],
-        clab.label_start_z_column: tetrahedron_start[:, 2],
-        clab.label_end_x_column:   tetrahedron_end[:, 0],
-        clab.label_end_y_column:   tetrahedron_end[:, 1],
-        clab.label_end_z_column:   tetrahedron_end[:, 2],
-    })
+tetrahedron_edge_data_frame = gr.tetrahedra_data_frame(data_tetrahedra, data_vertices)
 
 
 # Plot

@@ -247,29 +247,6 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     triangle_coordinates_ref = np.array(triangle_coordinates_ref)
 
-    '''
-    tetrahedra_coordinates_cur = [
-                            [[p_1_tetrahedron_0_x, p_1_tetrahedron_0_y, p_1_tetrahedron_0_z], ..., [p_4_tetrahedron_0_x, p_4_tetrahedron_0_y, p_4_tetrahedron_0_z]],
-                            [[p_1_tetrahedron_1_x, p_1_tetrahedron_1_y, p_1_tetrahedron_1_z], ..., [p_4_tetrahedron_1_x, p_4_tetrahedron_1_y, p_4_tetrahedron_1_z]],
-                            ...
-                            ]
-    '''
-    tetrahedra_coordinates_cur = []
-    for i in range(len(data_tetrahedra_ref)):
-        
-        p_1_tag = data_tetrahedra_ref['p_1'][i]
-        p_2_tag = data_tetrahedra_ref['p_2'][i]
-        p_3_tag = data_tetrahedra_ref['p_3'][i]
-        p_4_tag = data_tetrahedra_ref['p_4'][i]
-
-        tetrahedra_coordinates_cur.append([
-            [data_vertices_cur[':0'][p_1_tag], data_vertices_cur[':1'][p_1_tag], data_vertices_cur[':2'][p_1_tag]], 
-            [data_vertices_cur[':0'][p_2_tag], data_vertices_cur[':1'][p_2_tag], data_vertices_cur[':2'][p_2_tag]],
-            [data_vertices_cur[':0'][p_3_tag], data_vertices_cur[':1'][p_3_tag], data_vertices_cur[':2'][p_3_tag]],
-            [data_vertices_cur[':0'][p_4_tag], data_vertices_cur[':1'][p_4_tag], data_vertices_cur[':2'][p_4_tag]]
-            ])
-
-    tetrahedra_coordinates_cur = np.array(tetrahedra_coordinates_cur)
 
     '''
     generate `triangle_start` and `triangle_end`
@@ -315,47 +292,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
 
-    '''
-    generate `tetrahedron_start_ref` and `tetrahedron_end_ref`
-
-    start = [
-        [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
-        [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
-        ....
-    ]
-    end = [
-        [p_edge_0_end_x, p_edge_0_end_y, p_edge_0_end_z],
-        [p_edge_1_end_x, p_edge_1_end_y, p_edge_1_end_z],
-        ....
-    ]
-    '''
-
-    tetrahedron_start_cur = []
-    tetrahedron_end_cur = []
-    for tetrahedron in tetrahedra_coordinates_cur:      
-        for a, b in const.tetrahedron_edge_pairs:
-            tetrahedron_start_cur.append(tetrahedron[a])
-            tetrahedron_end_cur.append(tetrahedron[b])
-
-    tetrahedron_start_cur = np.array(tetrahedron_start_cur)                 
-    tetrahedron_end_cur   = np.array(tetrahedron_end_cur)
-
-    '''
-    generate `tetrahedron_edge_data_frame_cur`, which contains all the edges obtained from `triangle_coordinates` but in the current configuration, and it has the structure
-
-        p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
-        p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
-        ...
-
-    '''
-    tetrahedron_edge_data_frame_cur = pd.DataFrame({
-        clab.label_start_x_column: tetrahedron_start_cur[:, 0],
-        clab.label_start_y_column: tetrahedron_start_cur[:, 1],
-        clab.label_start_z_column: tetrahedron_start_cur[:, 2],
-        clab.label_end_x_column:   tetrahedron_end_cur[:, 0],
-        clab.label_end_y_column:   tetrahedron_end_cur[:, 1],
-        clab.label_end_z_column:   tetrahedron_end_cur[:, 2],
-    })
+   
+    tetrahedron_edge_data_frame_cur = gr.tetrahedra_data_frame(data_tetrahedra_ref,data_vertices_cur)
 
 
     '''
