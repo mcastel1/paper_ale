@@ -24,7 +24,7 @@ to copy files for this figure from abacus do :
     OUTPUT_PATH="/Users/michelecastellana/Documents/work/manuscripts/paper_ale/figures/figure_28/"
     SNAPSHOT_MIN="0"
     SNAPSHOT_MAX="1000000"
-    STRIDE="1000" 
+    STRIDE="100" 
     cd $OUTPUT_PATH/../
     rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
     mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
