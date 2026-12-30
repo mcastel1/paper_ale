@@ -6,6 +6,7 @@ import pandas as pd
 import re
 import ultraplot as pplt
 import shutil
+import sys
 import warnings
 
 import calculus.utils as cal
@@ -31,7 +32,7 @@ to copy files for this figure from abacus do :
     rm -rf $OUTPUT_PATH/solution $OUTPUT_PATH/mesh
     mkdir -p $OUTPUT_PATH/solution/snapshots/mesh $OUTPUT_PATH/mesh/solution/
 
-    ./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'def_v_n_*' 'u_n_*'   'theta_n_*' 'line_mesh_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
+    ./copy_from_abacus.sh $INPUT_PATH/solution/snapshots/csv 'def_v_n_*' 'def_sigma_n_*' 'u_n_*'   'theta_n_*' 'line_mesh_n_*' $OUTPUT_PATH $SNAPSHOT_MIN $SNAPSHOT_MAX $STRIDE; 
 
     mv $OUTPUT_PATH/$INPUT_PATH/solution $OUTPUT_PATH/
     cp -r $OUTPUT_PATH/$INPUT_PATH/solution/snapshots/csv $OUTPUT_PATH/solution/snapshots/
@@ -128,7 +129,9 @@ fig = pplt.figure(figsize=np.array(parameters['figure_size']),
                   bottom=parameters['figure_margin'][1][1],
                   top=parameters['figure_margin'][1][0],
                   wspace=parameters['wspace'],
-                  hspace=parameters['hspace'])
+                  hspace=parameters['hspace'],
+                  share=False
+                )   
 
 snapshot_min, snapshot_max = sys_utils.n_min_max('line_mesh_n_', snapshot_csv_path)
 snapshot_max = parameters['snapshot_to_plot']
@@ -157,7 +160,8 @@ if parameters['mode'] == 'animation':
 
 
 # create axes
-fig.add_subplot(1, 1, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(2, 1, 1, projection="3d", auto_add_to_figure=False)
+fig.add_subplot(2, 1, 2, projection="3d", auto_add_to_figure=False)
 
 v_colorbar_axis = fig.add_axes([parameters['v_colorbar_position'][0],
                                 parameters['v_colorbar_position'][1],
@@ -196,6 +200,21 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
     data_u = pd.read_csv(os.path.join(snapshot_csv_path, f'u_n_{n}.csv'))
+    data_sigma = pd.read_csv(os.path.join(snapshot_csv_path, f'def_sigma_n_{n}.csv'))
+
+    # select from data_sigma only data which belong to box_volume_id
+    data_sigma = data_sigma[data_sigma['tag'] == mesh_parameters['box_volume_id']]
+
+    sigma_min = float(np.min(data_sigma['f']))
+    sigma_max = float(np.max(data_sigma['f']))
+
+    if ((parameters['f_0'] < sigma_max) and (parameters['f_0'] > sigma_min)) is False:
+        print(f'Error: min and max of field do not bracket f_0!!\n f_min = {sigma_min}, f_max = {sigma_max}, f_0 = {parameters["f_0"]
+        }')
+        sys.exit(1)
+
+    f = vec.interpolating_function_field(data_sigma)
+
 
     mesh_ref_path = os.path.join(snapshot_path, f"mesh/mesh_n_{n_last_remesh}")
 
@@ -247,29 +266,6 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
     triangle_coordinates_ref = np.array(triangle_coordinates_ref)
 
-    '''
-    tetrahedra_coordinates_cur = [
-                            [[p_1_tetrahedron_0_x, p_1_tetrahedron_0_y, p_1_tetrahedron_0_z], ..., [p_4_tetrahedron_0_x, p_4_tetrahedron_0_y, p_4_tetrahedron_0_z]],
-                            [[p_1_tetrahedron_1_x, p_1_tetrahedron_1_y, p_1_tetrahedron_1_z], ..., [p_4_tetrahedron_1_x, p_4_tetrahedron_1_y, p_4_tetrahedron_1_z]],
-                            ...
-                            ]
-    '''
-    tetrahedra_coordinates_cur = []
-    for i in range(len(data_tetrahedra_ref)):
-        
-        p_1_tag = data_tetrahedra_ref['p_1'][i]
-        p_2_tag = data_tetrahedra_ref['p_2'][i]
-        p_3_tag = data_tetrahedra_ref['p_3'][i]
-        p_4_tag = data_tetrahedra_ref['p_4'][i]
-
-        tetrahedra_coordinates_cur.append([
-            [data_vertices_cur[':0'][p_1_tag], data_vertices_cur[':1'][p_1_tag], data_vertices_cur[':2'][p_1_tag]], 
-            [data_vertices_cur[':0'][p_2_tag], data_vertices_cur[':1'][p_2_tag], data_vertices_cur[':2'][p_2_tag]],
-            [data_vertices_cur[':0'][p_3_tag], data_vertices_cur[':1'][p_3_tag], data_vertices_cur[':2'][p_3_tag]],
-            [data_vertices_cur[':0'][p_4_tag], data_vertices_cur[':1'][p_4_tag], data_vertices_cur[':2'][p_4_tag]]
-            ])
-
-    tetrahedra_coordinates_cur = np.array(tetrahedra_coordinates_cur)
 
     '''
     generate `triangle_start` and `triangle_end`
@@ -315,47 +311,8 @@ def plot_snapshot(n, fig, azimuth_altitude):
 
 
 
-    '''
-    generate `tetrahedron_start_ref` and `tetrahedron_end_ref`
-
-    start = [
-        [p_edge_0_start_x, p_edge_0_start_y, p_edge_0_start_z],
-        [p_edge_1_start_x, p_edge_1_start_y, p_edge_1_start_z],
-        ....
-    ]
-    end = [
-        [p_edge_0_end_x, p_edge_0_end_y, p_edge_0_end_z],
-        [p_edge_1_end_x, p_edge_1_end_y, p_edge_1_end_z],
-        ....
-    ]
-    '''
-
-    tetrahedron_start_cur = []
-    tetrahedron_end_cur = []
-    for tetrahedron in tetrahedra_coordinates_cur:      
-        for a, b in const.tetrahedron_edge_pairs:
-            tetrahedron_start_cur.append(tetrahedron[a])
-            tetrahedron_end_cur.append(tetrahedron[b])
-
-    tetrahedron_start_cur = np.array(tetrahedron_start_cur)                 
-    tetrahedron_end_cur   = np.array(tetrahedron_end_cur)
-
-    '''
-    generate `tetrahedron_edge_data_frame_cur`, which contains all the edges obtained from `triangle_coordinates` but in the current configuration, and it has the structure
-
-        p_start_edge_0_x, p_start_edge_0_y, p_start_edge_0_z, p_end_edge_0_x, p_end_edge_0_y, p_end_edge_0_z
-        p_start_edge_1_x, p_start_edge_1_y, p_start_edge_1_z, p_end_edge_1_x, p_end_edge_1_y, p_end_edge_1_z
-        ...
-
-    '''
-    tetrahedron_edge_data_frame_cur = pd.DataFrame({
-        clab.label_start_x_column: tetrahedron_start_cur[:, 0],
-        clab.label_start_y_column: tetrahedron_start_cur[:, 1],
-        clab.label_start_z_column: tetrahedron_start_cur[:, 2],
-        clab.label_end_x_column:   tetrahedron_end_cur[:, 0],
-        clab.label_end_y_column:   tetrahedron_end_cur[:, 1],
-        clab.label_end_z_column:   tetrahedron_end_cur[:, 2],
-    })
+   
+    tetrahedron_edge_data_frame_cur = gr.tetrahedra_data_frame(data_tetrahedra_ref,data_vertices_cur)
 
 
     '''
@@ -418,15 +375,20 @@ def plot_snapshot(n, fig, azimuth_altitude):
         parameters['n_bins_v']
     )
 
-
-
     norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
+
+    # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
+    # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
+    # surface_triangle_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
+
+    surface_tetrahedron_edge_rows = [6 * t + k for t in surface_tetrahedra_ref for k in range(6)]
+    box_tetrahedron_edge_rows = [6 * t + k for t in box_tetrahedra_ref for k in range(6)]
 
  
 
     # =============
-    # mesh plot
+    # v plot
     # =============
 
     ax = fig.axes[0]  # Use the existing axis
@@ -442,21 +404,7 @@ def plot_snapshot(n, fig, azimuth_altitude):
         norm_v_min_max = [np.nanmin(grid_norm_v), np.nanmax(grid_norm_v)]
 
 
-    # n > parameters['number_of_frames_1']: I want to plot the full mesh -> same as the case above, with `triangles_to_plot` replaced by `all_trianges`
-    # edge_rows = [3 * t + k for t in all_triangles for k in range(3)]
-    # surface_triangle_edge_rows = [3 * t + k for t in surface_triangles for k in range(3)]
 
-    surface_tetrahedron_edge_rows = [6 * t + k for t in surface_tetrahedra_ref for k in range(6)]
-    box_tetrahedron_edge_rows = [6 * t + k for t in box_tetrahedra_ref for k in range(6)]
-
-
-
-
-    # plot the triangle mesh of surface  
-    # gr.plot_mesh(ax, triangle_edge_data_frame.iloc[surface_triangle_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
-
-    # plot the triangle mesh of box  
-    # gr.plot_mesh(ax, edge_data_frame.iloc[box_edge_rows], parameters['mesh_line_width'], 'black', parameters['alpha_mesh'], zorder=1)
 
     # plot the tetrahedron mesh of surface in the current configuration
     gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['surface_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
@@ -503,7 +451,49 @@ def plot_snapshot(n, fig, azimuth_altitude):
                     line_width=parameters['axis_line_width_3d'],
                     plot_label_position=parameters['plot_label_offset_3d'],
                     plot_label_font_size=parameters['plot_label_font_size'])
-    
+
+
+    # =============
+    # sigma plot
+    # =============
+
+    ax = fig.axes[1]  # Use the existing axis
+
+    ax.set_box_aspect([min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]])
+    gr.empty_panes(ax)
+    ax.set_axis_off()
+    ax.view_init(elev=azimuth_altitude[1], azim=azimuth_altitude[0])
+
+
+
+    # plot the tetrahedron mesh of surface in the current configuration
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[surface_tetrahedron_edge_rows], parameters['surface_line_width'], 'red', parameters['alpha_mesh_surface'], zorder=1)
+
+    # plot the tetrahedron mesh of box  
+    gr.plot_mesh(ax, tetrahedron_edge_data_frame_cur.iloc[box_tetrahedron_edge_rows], parameters['box_line_width'], 'black', parameters['alpha_mesh_box'], zorder=1)
+
+    # make contour plot wrt f_0
+    gr.contour_plot(f, parameters['f_0'], mesh_parameters['r'], mesh_parameters['L'], parameters['n_bins_sigma'], ax,
+                        edgecolor=parameters['edge_color'],
+                        facecolor=parameters['face_color'],
+                        alpha=parameters['alpha_sigma'])
+
+  
+    gr.plot_3d_axes(ax, 
+                    [min_max[0][0], min_max[1][0], min_max[2][0]], 
+                    [min_max[0][1] - min_max[0][0], min_max[1][1]-min_max[1][0], min_max[2][1]-min_max[2][0]],
+                    axis_origin=parameters['axis_origin_3d'],
+                    axis_label=parameters['axis_label_3d'],
+                    axis_label_offset=parameters['axis_label_offset_3d'],
+                    tick_label_offset=parameters['tick_label_offset_3d'],
+                    tick_label_format=parameters['tick_label_format_3d'],
+                    tick_length=parameters['tick_length_3d'],
+                    minor_tick_length=parameters['minor_tick_length_3d'],
+                    n_minor_ticks=parameters['n_minor_ticks_3d'],
+                    font_size=parameters['font_size'],
+                    line_width=parameters['axis_line_width_3d'],
+                    plot_label_position=parameters['plot_label_offset_3d'],
+                    plot_label_font_size=parameters['plot_label_font_size'])
 
 
 
